@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Central do Mirra</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="comum.css">
+<style>
+/* Central real = proposta-B.html (mesmo estilo e mesmas peças do comum.js), ligada aos dados de verdade. */
+.b-pgs{position:relative;flex:1;min-height:0;overflow:hidden}
+/* páginas empilhadas: a subpágina entra pela direita e a principal sai pela esquerda (nunca passa por outra página no meio) */
+.b-trilho{position:relative;height:100%}
+.b-pg{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:4px 16px 12px;transition:transform .25s cubic-bezier(0,0,0,1),opacity .167s ease-out}
+.b-pg[inert]{visibility:hidden;opacity:0;transform:translateX(40px);transition:transform .167s ease-out,opacity .1s ease-out,visibility 0s .167s}
+.b-pg:first-child[inert]{transform:translateX(-40px)}
+.sem-anim,.sem-anim *{transition:none!important;animation:none!important}
+.b-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.b-chips .inf.so{height:32px;padding:0 8px;gap:6px;border-radius:16px;justify-content:center}
+.b-chips .inf.so span:nth-child(2){display:none}
+.b-chips .inf.so .v{margin:0;font-size:11px;font-weight:600;white-space:nowrap}
+.b-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;justify-items:center}
+.b-sl{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.b-acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.b-acoes .ac{flex-direction:row;gap:6px;padding:0 4px;height:40px}
+.b-acoes .ac .ac-n{white-space:nowrap}
+.b-tabs{display:flex;flex:none;position:relative;border-top:1px solid var(--borda);background:var(--camada1)}
+.b-tabs button{flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;line-height:14px;color:var(--t3);transition:color .15s,background .15s}
+.b-tabs button:hover{color:var(--t1);background:rgba(255,255,255,.03)}
+.b-tabs button[aria-selected=true]{color:var(--acento)}
+.b-tabs .barra-ind{position:absolute;top:-1px;left:0;width:33.3333%;height:2px;background:var(--acento);transform:translateX(calc(var(--aba,0)*100%));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.b-pg .pl{margin-bottom:4px}
+.b-pg .grupo-l+.sec2{margin-top:4px}
+.b-pg .sec2:first-child{padding-top:8px}
+/* o painel ocupa a janela inteira (cantos e sombra são do Windows) */
+html,body{background:var(--camada1)}
+.painel{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none}
+img.app-ic{object-fit:cover}
+/* celulares pareados e QR code (mesmas peças das sub-listas; por cima da cortina) */
+.cab-c .nm{cursor:pointer;border-radius:8px}
+.cab-c .nm:hover b{color:var(--acento)}
+.sub[data-tipo="celulares"],.sub[data-tipo="qr"]{z-index:40}
+.item-l .ibtn{flex:none}
+.qr{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 20px}
+.qr .cod{width:232px;height:232px;border-radius:14px;background:#fff;display:grid;place-items:center;color:#0f172a;flex:none}
+.qr .cod img{width:216px;height:216px;image-rendering:pixelated}
+.qr ol{margin:0;padding-left:20px;color:var(--t2);font-size:12px;line-height:19px;align-self:stretch}
+.qr ol b{color:var(--t1);font-weight:600}
+.cortina .btn+.btn{margin-top:-4px}
+</style>
+<link rel="stylesheet" href="central-win.css">
+</head>
+<body>
+<script src="comum.js"></script>
+<script>
+'use strict';
+const wv=window.chrome&&window.chrome.webview;
+const postar=m=>wv&&wv.postMessage(m);
+const artes={};
+/* 12/12 j: os ajustes foram para a janela própria (ajustes.html), aberta pela engrenagem */
+/* textos que no exemplo prometiam o que não acontece (vão nas dicas, então antes de montar o painel) */
+TILES.hotspot.d='Liga o roteador Wi-Fi do celular';
+ACOES.acordado={n:'Tela acesa',i:'acordado',t:'Manter a tela do celular acesa|Não apaga enquanto o Mirra estiver conectado'};
+ACOES.trava.alt='Desbloquear';ACOES.trava.t='Bloquear a tela do celular|Com a tela apagada, o botão vira Desbloquear e acende a tela (se o celular tiver senha, ela é pedida nele)';
+const falta=()=>toast('Ainda não funciona','aviso');
+IC.mais='<path d="M12 5v14M5 12h14"/>';
+let E={conectado:false,conectando:false,mod:{},players:[],abertos:[],recentes:[]};
+const SUB_TILE={redes:'wifi',aparelhos:'bt',lanterna:'lanterna',economia:'economia'}; // sub-tela → botão que a chave dela liga
+
+const curto=(id,t)=>`<div class="inf so" data-d="${INFO[id].n}|${INFO[id].t}">${ic(INFO[id].i,14)}<span>${INFO[id].n}</span><span class="v" data-chip="${id}">${t}</span></div>`;
+/* botões rápidos em páginas de 3x3 que rolam (como as Configurações rápidas do Windows 11 de 2026), com Mirra e Apps
+   como botões que abrem uma subpágina (igual a "Acessibilidade >" do Windows) */
+// ordem pedida por ele (12/12); Mirra foi para o rodapé e Apps fica escondido até ser refeito; tela acesa também no rodapé
+// ordem nova dele (12/12 f); ele pode mudar pelo lápis (a ordem dele fica salva no PC e chega em "ordem")
+// 12/12 g: as ações do rodapé voltaram para a grade, depois do Não perturbe (no rodapé só ficam lápis e engrenagem)
+const PADRAO=['espelhar','camera','sompc','wifi','bt','dados','aviao','som','lanterna','economia','rotacao','hotspot','dnd','acordado','achar','trava','print','arquivo'];
+TILES.acordado.nc='Tela acesa';
+/* ação que não liga/desliga (tocar, bloquear, print...) com cara de botão rápido */
+const acaoTile=k=>{const A=ACOES[k];return `<div class="tl q acao" role="button" tabindex="0" aria-label="${A.n}" data-id="${k}" data-acao="${k}" ${D(...A.t.split('|'))}><span class="tl-ic">${ic(A.i,24)}</span><span class="tl-n corta">${A.n}</span><i class="tl-s"></i></div>`};
+let ORDEM=[...PADRAO],editando=false;
+GLIFO.editar='e70f'; /* Edit, da tabela da Segoe Fluent Icons */
+/* lápis no rodapé, junto da engrenagem, como no painel do Windows 11 */
+ACOES.editar={n:'Editar',i:'editar',t:'Editar botões rápidos|Arraste os botões para mudar a ordem'};
+/* webcam com enquadramento automático (20/12): abre a prévia e liga a câmera "Mirra" do Windows */
+ACOES.camera={n:'Câmera',i:'cam',t:'Usar a câmera do celular como webcam|Segue o seu rosto com o zoom escolhido. Clique direito: opções'};
+ACOES.sompc={n:'Som do PC',i:'pc',t:'Mandar o som do PC ao celular|Tudo o que toca no PC sai no celular. Clique direito: só no celular ou junto com o PC'};
+/* só ids conhecidos, sem repetir; os que faltarem (botão novo) entram no fim */
+const juntaOrdem=l=>{const r=[...new Set(l.filter(x=>PADRAO.includes(x)))];PADRAO.forEach(x=>{if(!r.includes(x))r.push(x)});return r};
+const NAV={'@1':['Mirra','espelhar','O que passa entre o celular e o PC'],'@2':['Apps','apps','Apps abertos, recentes e arquivos']};
+const navHTML=k=>{const[n,i,d]=NAV[k];return `<div class="tl q nav" role="button" tabindex="0" aria-label="${n}" data-aba="${k[1]}" ${D(n,d)}><span class="tl-ic">${ic(i,16)}${ic('dir',12)}</span><span class="tl-n corta">${n}</span></div>`};
+const pagsHTML=()=>{const PAGS=[];for(let i=0;i<ORDEM.length;i+=9)PAGS.push(ORDEM.slice(i,i+9));
+  return `<div class="qs-tl"><div class="qs-pags">${PAGS.map(p=>`<div class="qs-pag">${p.map(k=>k[0]==='@'?navHTML(k):TILES[k]?tileHTML(k,'q'):acaoTile(k)).join('')}</div>`).join('')}</div>${PAGS.length>1?`<div class="qs-pts">${PAGS.map((_,i)=>`<button class="qs-pt${i?'':' on'}" data-pt="${i}" aria-label="Página ${i+1}" ${D("Página "+(i+1),"Ou use a roda do mouse")}></button>`).join('')}</div>`:''}</div>`};
+const voltaHTML=(n)=>`<div class="qs-cab"><button class="ibtn" data-aba="0" aria-label="Voltar" ${D('Voltar')}>${ic('esq',16)}</button><span>${n}</span></div>`;
+painel=document.createElement('div');
+painel.className='painel';
+painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Central do Mirra');
+painel.innerHTML=`${cabHTML()}
+  <div class="b-pgs"><div class="b-trilho">
+    <div class="b-pg entra-pg" role="tabpanel">
+      <div id="players"></div>
+      ${pagsHTML()}
+      <div class="b-chips">${curto('arm','—')}${curto('ram','—')}${curto('temp','—')}${curto('sinal','—')}</div>
+      <div class="b-sl">${sliderHTML('brilho','grosso')}${sliderHTML('volume','grosso')}</div>
+      <div class="b-acoes">${['editar'].map(acaoHTML).join('')}</div>
+    </div>
+    <div class="b-pg" role="tabpanel" inert>
+    </div>
+    <div class="b-pg" role="tabpanel" inert>
+      ${voltaHTML('Apps')}
+      <div class="sec2">${ic('apps',14)}Abertos no PC</div>
+      ${abertosHTML()}
+      <div class="sec2">Recentes</div>
+      ${recentesHTML()}
+      <div style="height:8px"></div>
+      ${soltaHTML()}
+    </div>
+  </div></div>
+  <div class="b-tabs" role="tablist"><span class="barra-ind"></span>
+    <button role="tab" data-aba="0" aria-selected="true" ${D('Celular','Controles do celular')}>${ic('cel',20)}Celular</button>
+    <button role="tab" data-aba="1" aria-selected="false" ${D('Mirra','O que passa entre o celular e o PC')}>${ic('espelhar',20)}Mirra</button>
+    <button role="tab" data-aba="2" aria-selected="false" ${D('Apps','Apps abertos, recentes e arquivos')}>${ic('apps',20)}Apps</button>
+  </div>
+  <div class="cortina"><div class="big">${ic('desconectado',26)}</div><b>Celular desconectado</b><p data-k="cort-p">Conecte para ver e mudar as coisas do celular.</p><button class="btn pri" data-conectar>Conectar</button><button class="btn" data-qr>Parear um celular</button><button class="btn sutil" data-acao="ajustes">Ajustes do Mirra</button></div>`;
+document.body.appendChild(painel);
+const $=s=>painel.querySelector(s);
+const todos=s=>painel.querySelectorAll(s);
+$('.cab-c .nm').dataset.d='Celulares|Trocar de celular ou parear outro';
+$('.cab-c [data-acao="ajustes"]').dataset.d='Ajustes do Mirra|Abre a janela de ajustes (clique de novo para fechar)';
+/* ações do celular viram ícones na barra de baixo, antes da engrenagem (como os ícones do rodapé do Windows) */
+$('.cab-c').insertBefore($('.b-acoes'),$('.cab-c [data-acao="ajustes"]'));
+/* pontos das páginas de botões */
+let pags;
+const ligarPags=()=>{pags=$('.qs-pags');pags.addEventListener('scroll',()=>{const n=Math.round(pags.scrollTop/pags.clientHeight);todos('.qs-pt').forEach((p,i)=>p.classList.toggle('on',i===n))},{passive:true})};
+ligarPags();
+/* refaz a grade com a ORDEM atual */
+function grade(){const n=document.createElement('div');n.innerHTML=pagsHTML();$('.qs-tl').replaceWith(n.firstElementChild);ligarPags();celular(E.cel);requestAnimationFrame(medir)}
+/* modo de edição, como o lápis das Configurações rápidas do Windows 11: os botões viram uma grade só e são arrastados;
+   o visto (Concluído) guarda a ordem */
+function editar(on){
+  if(on===editando)return;
+  if(ARR){const a=ARR;ARR=null;clearTimeout(a.espera);clearTimeout(a.vira);document.removeEventListener('pointermove',a.mv);
+    a.voa?.remove();a.t.classList.remove('vaga');document.body.classList.remove('arrastando')}
+  editando=on;semDica();
+  const b=$('[data-acao="editar"]');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+  b.innerHTML=ic(on?'check':'editar',20);b.setAttribute('aria-label',on?'Concluído':'Editar');
+  b.firstElementChild?.animate([{opacity:0,transform:'scale(.6) rotate(-30deg)'},{opacity:1,transform:'none'}],{duration:250,easing:EASE});
+  b.dataset.d=on?'Concluído|Guardar a nova ordem':ACOES.editar.t;
+  // 12/12 s: entrar e sair animam (FLIP): cada botão desliza do lugar antigo ao novo e a grade cresce/encolhe aos poucos;
+  // ao sair os mesmos botões voltam para as páginas de 9 (antes a grade inteira era refeita de uma vez)
+  const tl=$('.qs-tl'),pg=$('.qs-pags');
+  flipTiles(()=>{
+    if(on){tl.classList.add('edit');return}
+    const l=[...todos('.qs-pag .tl')],ps=[...todos('.qs-pag')];
+    l.forEach((t,i)=>ps[Math.min(ps.length-1,Math.floor(i/9))].appendChild(t));
+    tl.classList.remove('edit');
+    const nova=l.map(t=>t.dataset.id);
+    if(nova.join()!==ORDEM.join()){ORDEM=juntaOrdem(nova);postar({tipo:'ordem',ordem:ORDEM})}
+  });
+  requestAnimationFrame(medir);
+}
+function flipTiles(mudar){
+  const pg=$('.qs-pags'),l=[...todos('.qs-pag .tl')],r0=pg.getBoundingClientRect(),h0=pg.offsetHeight;
+  const antes=new Map(l.map(x=>[x,x.getBoundingClientRect()]));
+  mudar();
+  const r1=pg.getBoundingClientRect(),h1=pg.offsetHeight,T={duration:340,easing:EASE};
+  if(Math.abs(h1-h0)>1){pg.classList.add('flip');pg.animate([{height:h0+'px'},{height:h1+'px'}],T).finished.catch(()=>{}).then(()=>pg.classList.remove('flip'))}
+  let n=0;
+  l.forEach(x=>{x.getAnimations().forEach(k=>k.cancel());
+    const a=antes.get(x),b=x.getBoundingClientRect();
+    const via=a.bottom>r0.top+4&&a.top<r0.bottom-4,ve=b.bottom>r1.top+4&&b.top<r1.top+h1-4;
+    if(via&&ve){const dx=a.left-b.left,dy=a.top-b.top;if(Math.abs(dx)>.5||Math.abs(dy)>.5)x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],T)}
+    else if(ve)x.animate([{opacity:0,transform:'translateY(14px) scale(.94)'},{opacity:1,transform:'none'}],{...T,delay:80+30*n++,fill:'backwards'});
+  });
+}
+/* arrastar no modo de edição (como mover projetos no FCC): segurar (ou puxar) levanta uma cópia do botão, que flutua
+   por cima seguindo o mouse; no lugar fica uma vaga tracejada que anda pela grade enquanto os outros abrem espaço;
+   ao soltar, a cópia desce e encaixa na vaga. A vaga é calculada pela grade (3 colunas x 88 px), não pelo que está embaixo do mouse */
+const EASE='cubic-bezier(.2,.8,.2,1)';
+let ARR=null;
+function pegarTile(a){
+  if(ARR!==a||a.ativo)return;
+  clearTimeout(a.espera);semDica();
+  const t=a.t,r=t.getBoundingClientRect();
+  a.ativo=true;a.dx=a.x0-r.left;a.dy=a.y0-r.top;
+  a.voa=document.createElement('div');a.voa.className='tl-voa';
+  a.cartao=t.cloneNode(true);a.cartao.removeAttribute('data-d');a.cartao.removeAttribute('tabindex');a.voa.appendChild(a.cartao);
+  Object.assign(a.voa.style,{width:r.width+'px',height:r.height+'px',transform:`translate(${r.left}px,${r.top}px)`});
+  document.body.appendChild(a.voa);document.body.classList.add('arrastando');
+  a.cartao.animate([{transform:'scale(1)',filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'},{}],{duration:200,easing:EASE});
+  t.classList.add('vaga');
+  levaTile(a);
+}
+const levaTile=a=>{a.voa.style.transform=`translate(${a.x-a.dx}px,${a.y-a.dy}px)`;bordaPag(a)};
+/* segurar o botão na beirada de cima/baixo da grade vira a página (como arrastar ícones entre telas no celular) */
+function bordaPag(a){
+  const g=pags.getBoundingClientRect(),cy=a.y-a.dy+24,dir=cy<g.top+12?-1:cy>g.bottom-12?1:0;
+  if(dir===a.dir)return;a.dir=dir;clearTimeout(a.vira);if(!dir)return;
+  const vira=()=>{if(ARR!==a||a.caindo||a.dir!==dir)return;
+    const p=Math.round(pags.scrollTop/264)+dir;if(p<0||p*264>=pags.scrollHeight-1)return;
+    pags.scrollTo({top:p*264,behavior:'smooth'});
+    a.vira=setTimeout(()=>{if(ARR===a&&!a.caindo){vagaTile(a);a.vira=setTimeout(vira,700)}},380)};
+  a.vira=setTimeout(vira,450);
+}
+function vagaTile(a){
+  // a grade tem 12 px de folga dos lados (para o brilho não ser cortado)
+  // 12/12 t: editando continua em páginas de 9 (como fora do editar); a vaga é página atual*9 + fileira*3 + coluna
+  const g=pags.getBoundingClientRect(),l=[...todos('.qs-pag .tl')],n=l.length,cw=(g.width-48)/3,pag=Math.round(pags.scrollTop/264);
+  const cx=a.x-a.dx+a.voa.offsetWidth/2,cy=a.y-a.dy+44;
+  const col=Math.max(0,Math.min(2,Math.floor((cx-g.left-12+6)/(cw+12)))),lin=Math.max(0,Math.min(2,Math.floor((cy-g.top)/88)));
+  const i=Math.min(n-1,pag*9+lin*3+col),s=l.indexOf(a.t);
+  if(i===s)return;
+  // FLIP: guarda onde cada botão está agora (mesmo no meio de outra animação), muda a ordem, anima de lá até o lugar novo
+  const antes=new Map(l.map(x=>[x,x.getBoundingClientRect()]));
+  const resto=l.filter(x=>x!==a.t);
+  resto.splice(i,0,a.t);const ps=[...todos('.qs-pag')];
+  resto.forEach((x,j)=>ps[Math.min(ps.length-1,Math.floor(j/9))].appendChild(x)); // refaz as páginas de 9 com a ordem nova
+  l.forEach(x=>{if(x===a.t)return;const p=antes.get(x);x.getAnimations().forEach(k=>k.cancel());const b=x.getBoundingClientRect(),dx=p.left-b.left,dy=p.top-b.top;
+    if(Math.abs(dx)>.5||Math.abs(dy)>.5)x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:250,easing:EASE})});
+}
+let toqueEd=null; // toque sem arrastar no modo de edição
+async function cairTile(){
+  const a=ARR;if(!a)return;
+  document.removeEventListener('pointermove',a.mv);clearTimeout(a.vira);
+  if(!a.ativo){clearTimeout(a.espera);ARR=null;toqueEd=a.t;setTimeout(()=>toqueEd=null,100);return}
+  a.caindo=true;
+  const p=a.t.getBoundingClientRect(),T={duration:260,easing:EASE},ate=`translate(${p.left}px,${p.top}px)`;
+  const cs=getComputedStyle(a.cartao),anims=[
+    a.voa.animate([{transform:a.voa.style.transform},{transform:ate}],T),
+    a.cartao.animate([{transform:cs.transform,filter:cs.filter},{transform:'scale(1)',filter:'drop-shadow(0 0 0 rgba(0,0,0,0))'}],{...T,fill:'forwards'})];
+  a.voa.style.transform=ate;
+  await Promise.race([Promise.all(anims.map(x=>x.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,T.duration+200))]);
+  a.t.classList.remove('vaga');a.voa.remove();document.body.classList.remove('arrastando');
+  ARR=null;
+}
+painel.addEventListener('pointerdown',e=>{
+  if(!editando||e.button||ARR)return;
+  const t=e.target.closest('.qs-pag .tl');if(!t)return;
+  e.preventDefault();
+  const a=ARR={t,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,ativo:false};
+  a.mv=ev=>{if(a.caindo)return;a.x=ev.clientX;a.y=ev.clientY;if(!a.ativo&&Math.hypot(a.x-a.x0,a.y-a.y0)>=4)pegarTile(a);if(a.ativo){levaTile(a);vagaTile(a)}};
+  a.espera=setTimeout(()=>pegarTile(a),180);   // segurar parado também levanta
+  document.addEventListener('pointermove',a.mv);
+});
+document.addEventListener('pointerup',()=>{if(ARR&&!ARR.caindo)cairTile()});
+document.addEventListener('pointercancel',()=>{if(ARR&&!ARR.caindo)cairTile()});
+addEventListener('blur',()=>{if(ARR&&!ARR.caindo)cairTile()});
+/* a janela acompanha a altura do conteúdo (o painel do Windows também) */
+let altEnv=0,altBase=0;
+/* ?cartao=1: a mesma página numa 2ª janela que só mostra o player, acima da Central (como o do Windows 11) */
+const CARTAO=new URLSearchParams(location.search).has('cartao');
+if(CARTAO)document.documentElement.classList.add('cartao');
+function medir(){
+  if(CARTAO){const pl=$('#players'),h=pl.children.length?Math.ceil(pl.offsetHeight):0;if(Math.abs(h-altEnv)>1||(!h&&altEnv)){altEnv=h;postar({tipo:'altura',h})}return}
+  const pg=todos('.b-pg')[+getComputedStyle(painel).getPropertyValue('--aba')||0],s=painel.querySelector('.sub');
+  // altura do conteúdo de verdade (scrollHeight nunca fica menor que a própria janela, aí ela só cresceria)
+  // k desfaz a escala da animação de entrada (o C# mede com a janela escondida, quando ela está parada no 1º quadro)
+  const rp=pg.getBoundingClientRect(),k=rp.height?pg.offsetHeight/rp.height:1;
+  const fim=pg.lastElementChild,conteudo=fim?(fim.getBoundingClientRect().bottom-rp.top)*k+pg.scrollTop+parseFloat(getComputedStyle(pg).paddingBottom):0;
+  // editar e tudo que abre por cima (Wi-Fi, Bluetooth, Adicionar celular) ficam com a altura da tela principal; o excesso rola por dentro
+  const base=Math.ceil(Math.max(conteudo,E.conectado?0:360)+$('.cab-c').offsetHeight);
+  if(!s&&!editando)altBase=base;
+  const h=(s||editando)&&altBase?altBase:base;
+  if(Math.abs(h-altEnv)>1){altEnv=h;postar({tipo:'altura',h})}
+}
+new ResizeObserver(medir).observe(painel);new MutationObserver(()=>requestAnimationFrame(medir)).observe(painel,{childList:true,subtree:true});
+
+function aba(n){
+  painel.style.setProperty('--aba',n);
+  todos('.b-tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===n));
+  todos('.b-pg').forEach((g,i)=>{i===n?g.removeAttribute('inert'):g.setAttribute('inert','')});
+  requestAnimationFrame(medir);
+}
+
+/* textos que no exemplo eram inventados */
+TILES.dados.sub=()=>S.t.dados?'Ligados':'Desligado';
+TILES.hotspot.sub=()=>S.t.hotspot?'Ligado':'Desligado';
+TILES.acordado.sub=()=>S.t.acordado?'Não apaga':'Desligado';
+TILES.rotacao.sub=()=>S.t.rotacao?'Automática':'Travada';
+TILES.som.on=()=>S.t.som===0; /* aceso = com som */
+TILES.bt.sub=()=>!S.t.bt?'Desligado':S.nbt===1?'1 conectado':S.nbt+' conectados';
+TILES.wifi.sub=()=>S.t.wifi?(S.rede||'Ligado'):'Desligado';
+
+/* como no celular (SystemUI: CellularTile/HotspotTile ficam "indisponíveis" com o modo avião e o toque não faz nada):
+   devolve o texto do motivo, ou '' quando o botão está disponível */
+const indisp=id=>(id==='dados'||id==='hotspot')&&S.t.aviao?'Modo avião':'';
+
+let arrastando=null;
+function celular(c){
+  c=c||{};
+  S.t={...(c.t||{})};S.rede=c.rede||'';S.nbt=c.bts||0;S.lanternaMax=c.lanternaMax|0;S.lanternaNivel=c.lanternaNivel|0;S.eco=c.eco||null;
+  todos('[data-tile]').forEach(el=>{
+    const id=el.dataset.id,T=TILES[id],tem=id in S.t,nao=indisp(id),on=tem&&!nao&&tileOn(id);
+    el.classList.toggle('on',on);el.setAttribute('aria-checked',on);
+    el.classList.toggle('indisp',!!nao);if(nao)el.setAttribute('aria-disabled','true');else el.removeAttribute('aria-disabled');
+    const n=typeof T.i==='function'?(tem?T.i():'som'):T.i,ico=el.querySelector('.tl-ic');
+    if(def(ico,'i',n))ico.innerHTML=ic(n,24);
+    txt(el.querySelector('.tl-s'),nao||(tem?T.sub():'—'));
+  });
+  todos('.sl').forEach(el=>{
+    if(el===arrastando)return;
+    const v=c[el.dataset.id];
+    el.style.setProperty('--p',v??0);el.setAttribute('aria-valuenow',v??0);
+    txt(el.querySelector('.sl-v'),v==null?'—':v+'%');
+  });
+  for(const k of ['arm','ram','sinal'])txt($(`[data-chip="${k}"]`),c[k]||'—');
+  const b=$('[data-acao="achar"]');
+  b.classList.toggle('on',!!c.tocando);txt(b.querySelector('.tl-n'),c.tocando?ACOES.achar.alt:ACOES.achar.n);
+  const sp=$('[data-acao="sompc"]');if(sp)sp.classList.toggle('on',!!E.mod?.somPc);
+  const tr=$('[data-acao="trava"]'),apagada=c.tela===false;
+  tr.classList.toggle('on',apagada);txt(tr.querySelector('.tl-n'),apagada?ACOES.trava.alt:ACOES.trava.n);
+  const s=painel.querySelector('.sub');
+  const id=s&&SUB_TILE[s.dataset.tipo],ch=id&&s.querySelector('[data-chave-t]');
+  if(ch){ch.classList.toggle('on',!!S.t[id]);ch.setAttribute('aria-checked',!!S.t[id])}
+  if(id==='lanterna')pintaLanterna();
+  if(id==='economia')pintaEco();
+}
+
+const ajuste=(id,valor)=>postar({tipo:'ajuste',id,valor:String(valor)});
+function perigo(id,novo){
+  const via=E.via,perde=t=>({t,m:'O Mirra pode perder a conexão com o celular. Para voltar, talvez só pelo cabo.',b:'Continuar',perde:1});
+  if(via==='cabo')return null;
+  if(id==='wifi'&&!novo)return perde('Desligar o Wi-Fi?');
+  if(id==='dados'&&!novo&&via==='internet')return perde('Desligar os dados móveis?');
+  if(id==='aviao'&&novo)return perde('Ligar o modo avião?');
+  if(id==='hotspot'&&novo&&via==='wifi')return perde('Ligar o ponto de acesso?');
+  return null;
+}
+function alternarCel(id){
+  if(!E.cel||!(id in S.t))return toast('Sem resposta do celular','aviso');
+  if(indisp(id))return toast('Desligue o modo avião primeiro','aviao');
+  const ciclo=TILES[id].cycle,novo=ciclo?(S.t[id]+1)%ciclo:S.t[id]?0:1;
+  const ir=()=>{E.cel.t[id]=ciclo?novo:!!novo;celular(E.cel);ajuste(id,novo)};
+  const r=perigo(id,!!novo);
+  if(r)guarda(r,ir);else ir();
+}
+
+/* sub-listas (Wi-Fi e Bluetooth), com as mesmas peças do exemplo */
+function sublista(tipo){
+  if(painel.querySelector('.sub'))return;
+  if(tipo==='lanterna')return subLanterna();
+  if(tipo==='economia')return subEco();
+  const wifi=tipo==='redes',id=wifi?'wifi':'bt',nome=wifi?'Wi-Fi':'Bluetooth';
+  const s=document.createElement('div');s.className='sub';s.dataset.tipo=tipo;
+  s.innerHTML=`<div class="sub-cab"><button class="ibtn" data-sub-volta aria-label="Voltar" ${D("Voltar")}>${ic('esq',20)}</button><span class="sub-t">${nome}</span><span class="chave${S.t[id]?' on':''}" role="switch" tabindex="0" aria-checked="${!!S.t[id]}" data-chave-t="${id}" ${D(nome,"Liga ou desliga")}></span></div><div class="sub-lista"><div class="sub-msg">Procurando…</div></div><div class="sub-rod">${wifi?'Redes ao alcance do celular. Escolher uma troca a rede dele.':'Aparelhos já pareados com o celular.'}</div>`;
+  painel.appendChild(s);
+  postar({tipo:'lista',qual:tipo});
+}
+/* lanterna em níveis, como o controle da lanterna da Samsung (segurar o botão no celular): barra de degraus
+   (o S22 tem 5); escolher um degrau acende nele. Android 13+: turnOnTorchWithStrengthLevel no motor. */
+function subLanterna(){
+  const s=document.createElement('div');s.className='sub';s.dataset.tipo='lanterna';
+  s.innerHTML=`<div class="sub-cab"><button class="ibtn" data-sub-volta aria-label="Voltar" ${D("Voltar")}>${ic('esq',20)}</button><span class="sub-t">Lanterna</span><span class="chave${S.t.lanterna?' on':''}" role="switch" tabindex="0" aria-checked="${!!S.t.lanterna}" data-chave-t="lanterna" ${D("Lanterna","Acende ou apaga")}></span></div><div class="sub-lista lt-corpo"></div><div class="sub-rod">Escolher um nível acende a lanterna nele. É o mesmo controle de níveis do celular.</div>`;
+  painel.appendChild(s);pintaLanterna();
+}
+function pintaLanterna(){
+  const s=painel.querySelector('.sub[data-tipo="lanterna"]');if(!s)return;
+  const L=s.querySelector('.lt-corpo'),max=S.lanternaMax,n=Math.min(max,Math.max(1,S.lanternaNivel||1)),on=!!S.t.lanterna;
+  if(max<2){const h=`<div class="sub-msg">${E.cel?'A lanterna deste celular só acende e apaga.':'Sem resposta do celular.'}</div>`;if(L.feito!==h){L.feito=h;L.innerHTML=h}return}
+  let b=L.querySelector('.lt-niveis');
+  if(!b||b.children.length!==max){
+    L.feito='';
+    L.innerHTML=`<div class="lt-ic">${ic('lanterna',40)}</div><div class="lt-niveis" role="slider" tabindex="0" aria-label="Nível da lanterna" aria-valuemin="1" aria-valuemax="${max}" ${D('Nível da lanterna','Clique num degrau, use as setas ou a roda do mouse')}>${Array.from({length:max},(_,i)=>`<span class="lt-n" data-lt="${i+1}"></span>`).join('')}</div><div class="lt-txt"></div>`;
+    b=L.querySelector('.lt-niveis');
+  }
+  L.classList.toggle('acesa',on);
+  [...b.children].forEach((x,i)=>x.classList.toggle('ch',i<n));
+  b.setAttribute('aria-valuenow',n);b.setAttribute('aria-valuetext',`Nível ${n} de ${max}${on?'':', apagada'}`);
+  txt(L.querySelector('.lt-txt'),on?`Nível ${n} de ${max}`:`Apagada · acende no nível ${n}`);
+}
+function nivelLanterna(n){
+  if(!E.cel)return toast('Sem resposta do celular','aviso');
+  const max=S.lanternaMax;n=Math.max(1,Math.min(max,n));
+  if(n===S.lanternaNivel&&S.t.lanterna)return;
+  E.cel.lanternaNivel=n;E.cel.t.lanterna=true;celular(E.cel);
+  ajuste('lanterna-nivel',n);
+}
+painel.addEventListener('pointerdown',e=>{const x=e.target.closest('[data-lt]');if(x){e.preventDefault();nivelLanterna(+x.dataset.lt)}});
+painel.addEventListener('keydown',e=>{
+  if(!e.target.matches?.('.lt-niveis'))return;
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(d){e.preventDefault();nivelLanterna((S.lanternaNivel||1)+(S.t.lanterna?d:0))}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();nivelLanterna(e.key==='Home'?1:S.lanternaMax)}
+});
+painel.addEventListener('wheel',e=>{if(!e.target.closest('.lt-niveis'))return;e.preventDefault();nivelLanterna((S.lanternaNivel||1)+(S.t.lanterna?(e.deltaY<0?1:-1):0))},{passive:false});
+/* limites extras da Economia de energia, nos mesmos grupos e textos da tela da Samsung (One UI 8). O motor
+   grava as chaves do celular (Controles.ECO); com a economia ligada a Samsung aplica na hora ou o motor religa. */
+const ECO=[['Desempenho',[['cpu','Limitar a velocidade da CPU a 70%']]],
+  ['Visor',[['aod','Desativar o Always On Display'],['brilho','Reduzir o brilho em 10%'],['hz','Definir Suavidade do movimento como Padrão'],['escuro','Ativar Modo escuro'],['tempo','Definir Tempo limite de tela como 30 segundos']]],
+  ['Economia máxima',[['maximo','Limitar aplicativos e Tela inicial','Só apps escolhidos, sem atividade em segundo plano, Modo escuro']]]];
+function subEco(){
+  const s=document.createElement('div');s.className='sub';s.dataset.tipo='economia';
+  s.innerHTML=`<div class="sub-cab"><button class="ibtn" data-sub-volta aria-label="Voltar" ${D("Voltar")}>${ic('esq',20)}</button><span class="sub-t">Economia de bateria</span><span class="chave${S.t.economia?' on':''}" role="switch" tabindex="0" aria-checked="${!!S.t.economia}" data-chave-t="economia" ${D("Economia de bateria","Liga ou desliga")}></span></div><div class="sub-lista eco-corpo"></div><div class="sub-rod">Limites extras que valem enquanto a economia estiver ligada. São os mesmos do celular.</div>`;
+  painel.appendChild(s);pintaEco();
+}
+function pintaEco(){
+  const s=painel.querySelector('.sub[data-tipo="economia"]');if(!s)return;
+  const L=s.querySelector('.eco-corpo'),e=S.eco;
+  if(!e){const h=`<div class="sub-msg">${E.cel?'Este celular não tem limites extras (só na Samsung).':'Sem resposta do celular.'}</div>`;if(L.feito!==h){L.feito=h;L.innerHTML=h}return}
+  if(L.feito!=='eco'){
+    L.feito='eco';
+    L.innerHTML=ECO.map(([g,itens])=>{const v=itens.filter(i=>i[0] in e);return v.length?`<div class="eco-g">${g}</div>`+v.map(([k,n,d])=>`<div class="eco-l" data-eco="${k}"><span class="eco-t"><b>${n}</b>${d?`<span>${d}</span>`:''}</span><span class="chave" role="switch" tabindex="0" aria-label="${n}" data-eco-ch="${k}"></span></div>`).join(''):''}).join('');
+  }
+  const trava=!!S.t.economia; // a Samsung só deixa mudar o modo máximo com a economia desligada
+  L.querySelectorAll('[data-eco]').forEach(x=>{
+    const k=x.dataset.eco,on=!!e[k],ch=x.querySelector('.chave'),off=k==='maximo'&&trava;
+    ch.classList.toggle('on',on);ch.setAttribute('aria-checked',on);
+    x.classList.toggle('fora',off);ch.setAttribute('aria-disabled',off);
+  });
+}
+function ecoOpc(k){
+  if(!E.cel||!E.cel.eco)return toast('Sem resposta do celular','aviso');
+  if(k==='maximo'&&S.t.economia)return toast('Desligue a economia para mudar o modo máximo','economia');
+  const novo=!E.cel.eco[k];E.cel.eco[k]=novo;
+  // como a Samsung: CPU 70% exige Suavidade padrão (o motor muda a outra junto)
+  if(k==='cpu'&&novo&&!E.cel.eco.hz){E.cel.eco.hz=true;toast('Suavidade do movimento Padrão foi ligada junto','economia')}
+  if(k==='hz'&&!novo&&E.cel.eco.cpu){E.cel.eco.cpu=false;toast('Limitar a CPU a 70% foi desligado junto','economia')}
+  celular(E.cel);
+  ajuste('eco-opc',k+' '+(novo?1:0));
+}
+painel.addEventListener('click',e=>{const x=e.target.closest('[data-eco]');if(x){e.stopPropagation();ecoOpc(x.dataset.eco)}});
+/* Wi-Fi: só as redes ao alcance do celular agora (como o Windows). Salva = conecta direto; nova com senha = campo
+   de senha embaixo dela; aberta = conecta direto; empresarial (EAP) só pelo celular. */
+let redesAgora=[];
+// salvas fora do alcance (fora:true) só com "Mostrar redes salvas" ligado no clique direito do Wi-Fi
+let verSalvas=localStorage.getItem('mirra.verSalvas')==='1';
+function desenharLista(qual,itens){
+  const s=painel.querySelector('.sub');if(!s||s.dataset.tipo!==qual)return;
+  const wifi=qual==='redes';
+  const pi=s.querySelector('.puxa.vai');if(pi&&--s.dataset.puxou<=0)someInd(pi); // fim do "puxar para atualizar"
+  if(wifi){redesAgora=itens;if(s.querySelector('.wf-senha'))return} // não apaga a senha sendo digitada
+  const st=x=>x.c?'Conectado':!wifi?'Pareado':x.fora?'Salva · fora do alcance':x.salva?'Salva':x.seg==='eap'?'Empresarial · só pelo celular':x.aberta?'Aberta':'Disponível';
+  const h=itens.map((x,i)=>wifi&&x.fora&&!verSalvas?'':`<button class="item-l${x.c?' on':''}${x.fora?' fora':''}" data-k="${esc(wifi?x.n:x.id)}" data-item="${wifi?i:esc(x.id)}" data-atual="${x.c?1:0}" ${D(esc(x.n),(x.c?"Conectado":x.fora?"Fora de alcance":"Clique para conectar")+" · botão direito: mais opções")}><span class="ii${wifi?' wf'+(x.sinal||4):''}">${ic(wifi?'wifi':'bt',18)}</span><span class="it"><b class="corta">${esc(x.n)}</b><span>${st(x)}</span></span>${wifi&&!x.aberta&&!x.fora?`<span class="cad">${ic('cadeado',14)}</span>`:''}</button>`).join('');
+  trocaLista(s.querySelector('.sub-lista'),h||`<div class="sub-msg">${wifi?'Nenhuma rede ao alcance do celular.':'Nada pareado, ou Bluetooth desligado.'}</div>`);
+}
+/* puxar para atualizar, como o Android (SwipeRefreshLayout): com a lista no topo, arrastar para baixo traz o
+   círculo; passou de 64 px (com resistência de 1/2) e soltou = gira até a lista nova chegar. Clique do arrasto é engolido. */
+/* 12/12 s: lista nova não teleporta: o que continua desliza até o lugar novo, o que chegou aparece subindo
+   (em cascata na primeira vez) e o que saiu some devagar no lugar onde estava */
+function trocaLista(L,h){
+  if(L.feito===h)return;L.feito=h;
+  const k=x=>x.dataset.k??(x.matches('[data-qr]')?'qr':x.className);
+  const velhos=[...L.children],antes=new Map(velhos.map(x=>[k(x),{r:x.getBoundingClientRect(),t:x.offsetTop,el:x}]));
+  const primeira=!velhos.some(x=>x.dataset.k),T={duration:260,easing:EASE};
+  L.innerHTML=h;
+  const novos=new Set();let n=0;
+  [...L.children].forEach(x=>{const a=antes.get(k(x));novos.add(k(x));
+    if(a&&!primeira){const dy=a.r.top-x.getBoundingClientRect().top;if(Math.abs(dy)>.5)x.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],T)}
+    else x.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{...T,delay:primeira?Math.min(n++,10)*28:60,fill:'backwards'})});
+  if(primeira)return;
+  antes.forEach((a,c)=>{if(novos.has(c))return;const g=a.el;
+    Object.assign(g.style,{position:'absolute',left:'8px',right:'8px',top:a.t+'px',margin:0,pointerEvents:'none'});L.appendChild(g);
+    g.animate([{opacity:1},{opacity:0,transform:'scale(.97)'}],{duration:180,easing:'ease-in',fill:'forwards'}).finished.then(()=>g.remove(),()=>g.remove())});
+}
+const PUXA=64;
+function someInd(ind){ind.classList.remove('vai');ind.classList.add('sai');setTimeout(()=>ind.remove(),200)}
+painel.addEventListener('pointerdown',e=>{
+  if(e.button||editando)return;
+  const L=e.target.closest('.sub-lista'),s=L&&L.closest('.sub');
+  if(!s||L.scrollTop>0||!/^(redes|aparelhos)$/.test(s.dataset.tipo)||e.target.closest('.wf-senha')||s.querySelector('.puxa'))return;
+  const y0=e.clientY;let p=0,ind=null;
+  const mv=ev=>{
+    const d=ev.clientY-y0;
+    if(!ind){if(d<8)return;ind=document.createElement('div');ind.className='puxa';ind.innerHTML=ic('gira',20);ind.style.top=L.offsetTop+'px';s.appendChild(ind)}
+    p=Math.max(0,d)/2;const q=Math.min(p/PUXA,1);
+    ind.style.transform=`translate(-50%,${Math.min(p,PUXA*1.4)-36}px) rotate(${q*300}deg)`;ind.style.opacity=q;ind.classList.toggle('pronto',p>=PUXA);
+  };
+  const up=()=>{
+    document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+    if(!ind)return;
+    const engole=ev=>{ev.stopPropagation();ev.preventDefault()};window.addEventListener('click',engole,true);setTimeout(()=>window.removeEventListener('click',engole,true),60);
+    if(p<PUXA){someInd(ind);return}
+    ind.classList.add('vai');ind.style.transform=`translate(-50%,${PUXA-36}px)`;ind.style.opacity=1;
+    s.dataset.puxou=s.dataset.tipo==='redes'?2:1; // redes: o PC manda a busca antiga e, 4 s depois, a nova
+    postar({tipo:'lista',qual:s.dataset.tipo});
+    setTimeout(()=>{if(ind.isConnected)someInd(ind)},12000);
+  };
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+});
+/* segurar um botão rápido que tem lista (Wi-Fi, Bluetooth) abre a lista, sem mirar na setinha; o clique e o menu
+   de toque longo que vêm depois são engolidos para não ligar/desligar junto */
+const SEGURA=500;
+painel.addEventListener('pointerdown',e=>{
+  if(e.button||editando)return;
+  const t=e.target.closest('[data-tile]');if(!t||e.target.closest('[data-seta]'))return;
+  const seta=(TILES[t.dataset.tile]||{}).seta;if(!seta)return;
+  const x0=e.clientX,y0=e.clientY;
+  t.classList.add('segura');
+  const fim=()=>{clearTimeout(tm);t.classList.remove('segura');document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',fim);document.removeEventListener('pointercancel',fim)};
+  const mv=ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>6)fim()};
+  const tm=setTimeout(()=>{
+    fim();
+    const engole=ev=>{ev.stopPropagation();ev.preventDefault()};
+    window.addEventListener('click',engole,true);window.addEventListener('contextmenu',engole,true);
+    const solta=()=>{window.removeEventListener('click',engole,true);window.removeEventListener('contextmenu',engole,true)};
+    document.addEventListener('pointerup',()=>setTimeout(solta,80),{once:true});setTimeout(solta,4000);
+    sublista(seta);
+  },SEGURA);
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
+});
+const b64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+function conectarRede(el,x,senha){
+  el.querySelector('.ii').innerHTML=`<span class="gira">${ic('gira',18)}</span>`;
+  if(x.salva)ajuste('rede',x.id);else ajuste('rede-nova',b64(`${x.seg}\n${x.n}\n${senha||''}`));
+  setTimeout(()=>postar({tipo:'lista',qual:'redes'}),3500);
+}
+function pedirSenha(el,x){
+  painel.querySelectorAll('.wf-senha').forEach(f=>f.remove());
+  const f=document.createElement('div');f.className='wf-senha';
+  f.innerHTML=`<label>Senha da rede</label><input class="campo" type="password" maxlength="63" autocomplete="off" spellcheck="false"><div class="wf-bt"><button class="btn pri" data-wf-ok disabled>Conectar</button><button class="btn" data-wf-nao>Cancelar</button></div>`;
+  el.after(f);
+  const i=f.querySelector('input'),ok=f.querySelector('[data-wf-ok]');
+  const vai=()=>{if(i.value.length<8)return;f.remove();conectarRede(el,x,i.value)};
+  i.oninput=()=>ok.disabled=i.value.length<8;
+  i.onkeydown=e=>{if(e.key==='Enter')vai();else if(e.key==='Escape'){e.stopPropagation();f.remove()}};
+  ok.onclick=e=>{e.stopPropagation();vai()};
+  f.querySelector('[data-wf-nao]').onclick=e=>{e.stopPropagation();f.remove()};
+  i.focus();
+}
+function escolher(el){
+  const s=el.closest('.sub'),wifi=s.dataset.tipo==='redes',atual=el.dataset.atual==='1';
+  if(wifi&&atual)return;
+  if(wifi){
+    const x=redesAgora[+el.dataset.item];if(!x)return;
+    if(!x.salva&&x.seg==='eap')return toast('Essa rede precisa ser configurada no celular','aviso');
+    const ir=()=>!x.salva&&!x.aberta?pedirSenha(el,x):conectarRede(el,x);
+    if(E.via==='wifi')guarda({t:'Trocar de rede?',m:'Se o PC não alcançar a nova rede, o Mirra pode perder a conexão.',b:'Trocar'},ir);else ir();
+    return;
+  }
+  el.querySelector('.ii').innerHTML=`<span class="gira">${ic('gira',18)}</span>`;
+  ajuste('aparelho',`${el.dataset.item} ${atual?0:1}`);
+  setTimeout(()=>postar({tipo:'lista',qual:s.dataset.tipo}),3500);
+}
+
+/* clique direito nos botões: atalhos de cada um + "Ir para Configurações" (abre a tela dele no celular), como o Windows */
+const irCfg=k=>({t:'Ir para Configurações',sep:1,f:()=>{ajuste('abrir',k);toast('Aberto no celular','cel')}});
+const mexe=(k,v)=>{if(E.cel?.t){E.cel.t[k]=v;celular(E.cel)}};
+const MENUS={
+  wifi:()=>[{t:'Esquecer a rede atual',nao:!E.cel?.rede,f:()=>guarda({t:`Esquecer ${E.cel.rede}?`,m:E.via==='wifi'?'O celular sai dessa rede e o Mirra pode perder a conexão. Para voltar, precisa digitar a senha de novo.':'O celular sai dessa rede. Para voltar, precisa digitar a senha de novo.',b:'Esquecer'},()=>ajuste('esquecer',''))},
+    {t:'Copiar o nome da rede',nao:!E.cel?.rede,f:()=>postar({tipo:'copiar',texto:E.cel.rede,aviso:'Nome da rede copiado'})},
+    {t:'Mostrar redes salvas',ok:verSalvas,f:()=>{verSalvas=!verSalvas;localStorage.setItem('mirra.verSalvas',verSalvas?'1':'0');desenharLista('redes',redesAgora)}},irCfg('wifi')],
+  bt:()=>[{t:'Desconectar todos',nao:!E.cel?.bts,f:()=>ajuste('bt-soltar','1')},irCfg('bt')],
+  dados:()=>[{t:'Ver uso de dados',f:()=>{ajuste('abrir','usoDados');toast('Aberto no celular','cel')}},irCfg('dados')],
+  aviao:()=>[irCfg('aviao')],
+  som:()=>[['Som',0],['Vibrar',1],['Silencioso',2]].map(([t,n])=>({t,ok:S.t.som===n,f:()=>{mexe('som',n);ajuste('som',n)}})).concat(irCfg('som')),
+  lanterna:()=>[{t:S.t.lanterna?'Apagar':'Acender',f:()=>alternarCel('lanterna')}],
+  economia:()=>[{t:'Abrir uso da bateria',f:()=>{ajuste('abrir','usoBateria');toast('Aberto no celular','cel')}},irCfg('economia')],
+  rotacao:()=>[{t:'Automática',ok:!!S.t.rotacao,f:()=>{mexe('rotacao',true);ajuste('rotacao',1)}},{t:'Travar em retrato',f:()=>{mexe('rotacao',false);ajuste('rotacao-fixa',0)}},{t:'Travar em paisagem',f:()=>{mexe('rotacao',false);ajuste('rotacao-fixa',1)}},irCfg('rotacao')],
+  hotspot:()=>[{t:'Copiar a senha',f:()=>postar({tipo:'senha-ap'})},irCfg('hotspot')],
+  dnd:()=>[{t:'Por 1 hora',f:()=>{mexe('dnd',true);ajuste('dnd-tempo',60)}},{t:'Até eu desligar',f:()=>{mexe('dnd',true);ajuste('dnd',1)}},{t:'Desligar',nao:!S.t.dnd,f:()=>{mexe('dnd',false);ajuste('dnd',0)}},irCfg('dnd')],
+  acordado:()=>[{t:'Por 10 min',f:()=>{mexe('acordado',true);postar({tipo:'tela-tempo',min:'10'})}},{t:'Por 1 hora',f:()=>{mexe('acordado',true);postar({tipo:'tela-tempo',min:'60'})}},{t:'Enquanto conectado',f:()=>{mexe('acordado',true);postar({tipo:'tela-tempo',min:'0'})}},{t:'Desligar',nao:!S.t.acordado,f:()=>{mexe('acordado',false);ajuste('acordado',0)}},irCfg('acordado')],
+  achar:()=>[{t:'Tocar',nao:!!E.cel?.tocando,f:()=>ajuste('achar',1)},{t:'Parar de tocar',nao:!E.cel?.tocando,f:()=>ajuste('achar',0)}],
+  trava:()=>[{t:'Bloquear',nao:E.cel?.tela===false,f:()=>ajuste('tela',0)},{t:'Desbloquear',nao:E.cel?.tela!==false,f:()=>ajuste('tela',1)}],
+  print:()=>[{t:'Copiar para a área de transferência',f:()=>postar({tipo:'print'})},{t:'Salvar no PC',f:()=>postar({tipo:'print-salvar'})}],
+  arquivo:()=>[{t:'Escolher arquivo',f:()=>postar({tipo:'escolher-arquivo'})},{t:'Enviar o que está copiado',f:()=>postar({tipo:'enviar-copiado'})}],
+  sompc:()=>{const j=!!E.opc?.somPcJunto,t=on=>{E.opc={...E.opc,somPcJunto:on};postar({tipo:'opc',chave:'somPcJunto',valor:on})};
+    return [{t:'Só no celular (PC fica mudo)',ok:!j,f:()=>t(false)},{t:'No celular e no PC',ok:j,f:()=>t(true)}]},
+  camera:()=>{const o=E.opc||{},z=o.camZoom??50,t=(k,v)=>{E.opc={...E.opc,[k]:v};postar({tipo:'opc',chave:k,valor:v})};
+    return [{t:'Câmera da frente',ok:!o.camTraseira,f:()=>t('camTraseira',false)},{t:'Câmera de trás',ok:!!o.camTraseira,f:()=>t('camTraseira',true)},
+      {t:'Seguir o rosto',sep:1,ok:o.camAuto!==false,f:()=>t('camAuto',o.camAuto===false)},
+      ...[['Zoom: aberto',0],['Zoom: ombros',30],['Zoom: médio',50],['Zoom: perto',75],['Zoom: bem perto',100]].map(([n,v],i)=>({t:n,sep:i?0:1,ok:Math.abs(z-v)<=10,f:()=>t('camZoom',v)})),
+      {t:'Não ampliar além da nitidez',sep:1,ok:o.camLimite!==false,f:()=>t('camLimite',o.camLimite===false)}]},
+  espelhar:()=>{const o=E.opc||{},v=(k,p)=>k in o?!!o[k]:p,t=(k,on)=>{E.opc={...o,[k]:on};postar({tipo:'opc',chave:k,valor:on})};
+    return [{t:'Apagar a tela do celular',ok:v('espApaga',true),f:()=>t('espApaga',!v('espApaga',true))},
+      {t:'Som no PC',sep:1,ok:v('espSom',false),f:()=>t('espSom',true)},{t:'Som no celular',ok:!v('espSom',false),f:()=>t('espSom',false)},
+      {t:'Ao fechar: bloquear o celular',sep:1,ok:v('espBloq',true),f:()=>t('espBloq',true)},{t:'Ao fechar: acender a tela',ok:!v('espBloq',true),f:()=>t('espBloq',false)},
+      {t:'Sempre por cima',sep:1,ok:v('espTopo',false),f:()=>t('espTopo',!v('espTopo',false))}]}
+};
+const fechaMenu=()=>document.querySelectorAll('.menu-ctx').forEach(m=>m.remove());
+painel.addEventListener('contextmenu',ev=>{
+  ev.preventDefault();fechaMenu();
+  if(editando||!E.conectado)return;
+  const el=ev.target.closest('.qs-pag .tl');if(!el)return;
+  const k=el.dataset.tile||el.dataset.acao,fn=MENUS[k];if(!fn)return;
+  if(TILES[k]&&indisp(k))return toast('Desligue o modo avião primeiro','aviao');
+  const itens=fn();semDica();
+  const m=document.createElement('div');m.className='menu-ctx';m.setAttribute('role','menu');
+  m.innerHTML=itens.map((x,i)=>`${x.sep&&i?'<hr>':''}<button role="menuitem" data-mi="${i}"${x.nao?' disabled':''}><span class="mk">${x.ok?ic('check',14):''}</span>${esc(x.t)}</button>`).join('');
+  document.body.appendChild(m);
+  m.style.left=Math.max(4,Math.min(innerWidth-m.offsetWidth-4,ev.clientX))+'px';
+  m.style.top=Math.max(4,ev.clientY+m.offsetHeight+4>innerHeight?ev.clientY-m.offsetHeight:ev.clientY)+'px';
+  m.onclick=e=>{const b=e.target.closest('[data-mi]');if(!b||b.disabled)return;fechaMenu();itens[+b.dataset.mi].f()};
+  m.querySelector('button:not([disabled])')?.focus();
+});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu-ctx'))fechaMenu()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.menu-ctx')){e.stopPropagation();fechaMenu()}},true);
+addEventListener('blur',fechaMenu);
+
+/* celulares pareados: um conectado por vez; cada um com a própria senha */
+function novaSub(tipo,titulo,corpo,rod){
+  painel.querySelectorAll('.sub').forEach(x=>x.remove());
+  const s=document.createElement('div');s.className='sub';s.dataset.tipo=tipo;
+  s.innerHTML=`<div class="sub-cab"><button class="ibtn" data-sub-volta aria-label="Voltar" ${D("Voltar")}>${ic('esq',20)}</button><span class="sub-t">${titulo}</span></div>${corpo}${rod?`<div class="sub-rod">${rod}</div>`:''}`;
+  painel.appendChild(s);return s;
+}
+function telaCelulares(){
+  novaSub('celulares','Celulares','<div class="sub-lista"></div>','Um celular conectado por vez. Cada um tem a própria senha, e eles nunca conversam entre si.');
+  desenharCelulares();
+}
+function desenharCelulares(){
+  const s=painel.querySelector('.sub[data-tipo="celulares"]');if(!s)return;
+  const l=E.celulares||[];
+  const h=l.map(c=>`<div class="item-l${c.atual?' on':''}" role="button" tabindex="0" data-k="${esc(c.id)}" data-cel="${esc(c.id)}"><span class="ii">${ic('cel',18)}</span><span class="it"><b class="corta">${esc(c.nome)}</b><span>${c.atual?(E.conectado?'Conectado':'Escolhido'):'Pareado · clique para usar'}</span></span><button class="ibtn" data-cel-tira="${esc(c.id)}" data-nome="${esc(c.nome)}" aria-label="Remover ${esc(c.nome)}" data-d="Remover|Esquece a senha deste celular">${ic('x',16)}</button></div>`).join('')
+    +`<button class="item-l" data-qr><span class="ii">${ic('mais',18)}</span><span class="it"><b>Adicionar celular</b><span>Mostra o QR code para o app Mirra do celular ler</span></span></button>`;
+  trocaLista(s.querySelector('.sub-lista'),h)
+}
+function telaQr(){
+  novaSub('qr','Adicionar celular',`<div class="qr"><div class="cod" data-qr-cod><span class="gira">${ic('gira',28)}</span></div><ol><li>No celular, abra o app <b>Mirra</b>.</li><li>Toque em <b>Parear com um PC (ler QR code)</b>.</li><li>Aponte a câmera para este código.</li></ol></div>`,'Ou ligue o celular no cabo USB com a depuração USB ligada: ele pareia sozinho. O código vale por 10 minutos e só serve para um celular.');
+  postar({tipo:'qr'});
+}
+
+function voltarSub(){
+  const s=painel.querySelector('.sub');
+  if(s&&s.dataset.tipo==='qr')postar({tipo:'qr-fechar'});
+  return fechaSub();
+}
+
+/* deslizadores: arrasta e solta */
+painel.addEventListener('pointerdown',e=>{
+  const sl=e.target.closest('.sl');if(!sl||E.cel?.[sl.dataset.id]==null)return;
+  const el=sl.querySelector('.sl-tr');let v=0,ult=-1;
+  // em tempo real: cada valor novo vai ao PC (ele só manda o mais recente ao celular)
+  const set=ev=>{const r=el.getBoundingClientRect();v=Math.round(100*Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)));sl.style.setProperty('--p',v);txt(sl.querySelector('.sl-v'),v+'%');sl.querySelector('.sl-b').dataset.v=v;
+    if(v!==ult){ult=v;postar({tipo:'ajuste-vivo',id:sl.dataset.id,valor:String(v)})}};
+  arrastando=sl;sl.setPointerCapture(e.pointerId);sl.classList.add('arr');set(e);
+  const up=()=>{sl.classList.remove('arr');sl.removeEventListener('pointermove',set);sl.removeEventListener('pointerup',up);arrastando=null;E.cel[sl.dataset.id]=v;ajuste(sl.dataset.id,v)};
+  sl.addEventListener('pointermove',set);sl.addEventListener('pointerup',up);
+});
+/* roda do mouse no deslizador: 2% por passo, como o volume do Windows; o valor aparece no balão */
+const rodaFim={};
+painel.addEventListener('wheel',e=>{
+  const sl=e.target.closest('.sl');if(!sl||E.cel?.[sl.dataset.id]==null)return;
+  e.preventDefault();
+  const id=sl.dataset.id,v=Math.max(0,Math.min(100,(E.cel[id]|0)+(e.deltaY<0?2:-2)));
+  E.cel[id]=v;arrastando=sl;sl.style.setProperty('--p',v);sl.querySelector('.sl-b').dataset.v=v;sl.classList.add('roda');
+  postar({tipo:'ajuste-vivo',id,valor:String(v)});
+  clearTimeout(rodaFim[id]);rodaFim[id]=setTimeout(()=>{sl.classList.remove('roda');arrastando=null;ajuste(id,v)},700);
+},{passive:false});
+
+/* roda nos botões rápidos: 1 passo = 1 página inteira, deslizando (igual às Configurações rápidas do Windows).
+   Soma o delta (touchpad manda muitos pequenos) e trava até a roda parar 220 ms, para a inércia não pular duas. */
+const rodaPag={soma:0,trava:0,solta:0};
+painel.addEventListener('wheel',e=>{
+  if(e.ctrlKey||!pags||!e.target.closest('.qs-pags')||e.target.closest('.sl'))return;
+  e.preventDefault();
+  const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?264:1);
+  clearTimeout(rodaPag.solta);rodaPag.solta=setTimeout(()=>{rodaPag.trava=0;rodaPag.soma=0},220);
+  if(rodaPag.trava)return;
+  rodaPag.soma+=d;if(Math.abs(rodaPag.soma)<40)return;
+  const n=Math.ceil((pags.scrollHeight-1)/264),p=Math.max(0,Math.min(n-1,Math.round(pags.scrollTop/264)+(rodaPag.soma>0?1:-1)));
+  rodaPag.soma=0;rodaPag.trava=1;
+  pags.scrollTo({top:p*264,behavior:'smooth'});
+},{passive:false});
+
+const capa=p=>p.art&&artes[p.art]?`url("${artes[p.art]}") center/cover`:'linear-gradient(135deg,#334155,#0f172a)';
+function tocadores(l){
+  if(!CARTAO)l=[]; // na Central o player mora no cartão de cima
+  const cont=$('#players');
+  const ids=l.map(p=>p.id).join('|');
+  if(cont.dataset.ids!==ids){
+    cont.dataset.ids=ids;
+    cont.innerHTML=l.map(()=>playerHTML('mini')).join('');
+    [...cont.children].forEach((c,i)=>c.dataset.id=l[i].id);
+  }
+  l.forEach((p,i)=>{
+    const card=cont.children[i],q=s=>card.querySelector(`[data-k="${s}"]`);
+    txt(q('pl-app'),p.app||'');txt(q('pl-ti'),p.ti||'');txt(q('pl-ar'),p.ar||'');
+    txt(q('pl-t0'),fmt(p.pos/1000));txt(q('pl-t1'),fmt(p.dur/1000));
+    if(!card.classList.contains('arr'))q('pl-c').style.setProperty('--p',p.dur>0?Math.min(100,100*p.pos/p.dur):0);
+    card.querySelector('[data-pl-tr]').dataset.dur=p.dur;
+    const pp=card.querySelector('[data-pl="pp"]');pp.dataset.acao2=p.st===2?'pause':'play';
+    if(def(q('pl-pp'),'h',p.st===2?'p':'t'))q('pl-pp').innerHTML=icf(p.st===2?'pause':'play',20);
+    const c=capa(p);if(card.dataset.capa!==String(c.length)+p.art){card.dataset.capa=String(c.length)+p.art;card.style.setProperty('--capa',c)}
+  });
+}
+
+const icone=a=>a.icone?`<img class="app-ic" alt="" src="data:image/png;base64,${a.icone}">`:`<span class="app-ic" style="background:${APPCOR[a.nome]||'#64748B'}">${esc((a.nome||'?')[0])}</span>`;
+function apps(){
+  const ab=$('[data-lista="abertos"]'),re=$('[data-lista="recentes"]');
+  const hA=E.abertos.map(a=>`<div class="app-pil aberto" data-d="${esc(a.nome)}|Aberto numa janela do PC">${icone(a)}<span>${esc(a.nome)}</span><button class="pil-x" data-fecha-app="${esc(a.id)}" aria-label="Fechar ${esc(a.nome)}">${ic('x',14)}</button></div>`).join('');
+  const hR=E.recentes.map(a=>`<button class="rec" data-abre-app="${esc(a.id)}" data-d="${esc(a.nome)}|Abrir numa janela do PC">${icone(a)}<span class="t corta">${esc(a.nome)}</span><span class="q">Abrir</span></button>`).join('')||'<div class="vazio">Os apps que você abrir aparecem aqui.</div>';
+  if(ab.feito!==hA){ab.feito=hA;ab.innerHTML=hA}
+  if(re.feito!==hR){re.feito=hR;re.innerHTML=hR}
+  $('[data-vazio="abertos"]').style.display=E.abertos.length?'none':'';
+}
+
+function pintar(e){
+  E=e;
+  if(Array.isArray(e.ordem)&&!editando){const n=juntaOrdem(e.ordem);if(n.join()!==ORDEM.join()){ORDEM=n;grade()}}
+  Object.assign(artes,e.artes||{});
+  Object.assign(S,{conectado:e.conectado,bat:e.bat,carregando:e.carregando});
+  document.documentElement.classList.toggle('acrilico',!!e.acrilico);
+  if(e.tema){
+    const r=document.documentElement,t=e.tema;
+    r.dataset.tema=t.claro?'claro':'escuro';
+    const ac=t.claro?t.d1:t.l2,act=t.claro?t.d2:t.l3;
+    if(ac)r.style.setProperty('--ac',ac);else r.style.removeProperty('--ac');
+    if(act)r.style.setProperty('--ac-texto',act);else r.style.removeProperty('--ac-texto');
+  }
+  const eco=!!(e.cel&&e.cel.t&&e.cel.t.economia);
+  // Samsung: a bateria do One UI desenhada pelo próprio celular (PNG no tamanho exato em pixels da tela, mostrado 1:1)
+  const dpr=e.batDpr||devicePixelRatio||1;
+  const b=$('[data-k="cab-bat"]'),h=!e.conectado?ic('cel',24):e.batPng?`<img class="bat-cel" alt="" src="${e.batPng}" onload="this.style.width=this.naturalWidth/${dpr}+'px';this.style.height=this.naturalHeight/${dpr}+'px'">`:bateriaNum(e.bat,e.carregando,eco);
+  if(def(b,'h',[e.conectado,e.bat,e.carregando,eco,e.batPng||''].join())){b.innerHTML=h;b.setAttribute('aria-label',e.conectado?`Bateria ${e.bat}%${e.carregando?', carregando':''}`:'')}
+  const bi=b.querySelector('img.bat-cel');if(bi)bi.classList.toggle('pisca',!!e.batPisca);
+  chipSamsung(e.chip,b,dpr);
+  txt($('[data-k="cab-nome"]'),e.conectado?e.nome:'Mirra');
+  const baixa=e.bat<15&&!e.carregando;
+  const sub=$('[data-k="cab-sub"]');
+  const hs=e.conectado?'':'Sem celular'; // com celular o número já vai dentro da bateria
+  if(sub.feito!==hs){sub.feito=hs;sub.innerHTML=hs}
+  txt($('[data-chip="temp"]'),e.conectado?e.temp+' °C':'—');
+  const ch=k=>$(`[data-chip="${k}"]`).textContent;
+  $('.cab-c .nm').dataset.d=e.conectado?`${e.nome}|${e.carregando?'Carregando · ':''}Temperatura ${ch('temp')} · Armazenamento ${ch('arm')} · RAM ${ch('ram')} · Sinal ${ch('sinal')}. Clique para trocar de celular`:'Celulares|Trocar de celular ou parear outro';
+  celular(e.cel);
+  tocadores(e.players||[]);
+  apps();
+  $('.cortina').classList.toggle('on',!e.conectado);
+  const nenhum=!(e.celulares||[]).length,recusou=!!e.naoPareado;
+  txt($('.cortina b'),nenhum?'Nenhum celular pareado':recusou?'Celular não pareado':'Celular desconectado');
+  txt($('[data-k="cort-p"]'),nenhum||recusou?'Leia o QR code com o app Mirra do celular, ou ligue o cabo USB com a depuração USB ligada.':'Conecte para ver e mudar as coisas do celular.');
+  $('[data-conectar]').style.display=nenhum?'none':'';
+  $('.cortina [data-qr]').classList.toggle('pri',nenhum||recusou);
+  desenharCelulares();
+  const c=$('[data-conectar]'),hc=e.conectando?`<span class="gira">${ic('gira',16)}</span>Conectando…`:'Conectar';
+  if(c.feito!==hc){c.feito=hc;c.innerHTML=hc}
+  c.disabled=!!e.conectando;
+}
+
+painel.addEventListener('click',ev=>{
+  const t=ev.target;let el;
+  if(t.closest('[data-acao="editar"]'))return editar(!editando);
+  // editando, arrastar não liga nem desliga. Toque simples = terminou de organizar: guarda a ordem e sai da edição (antes os
+  // cliques sumiam sem aviso); Câmera e Espelhar já abrem, o resto (Wi-Fi, avião...) só liga no próximo clique
+  if(editando&&(el=t.closest('.qs-pag .tl'))){if(toqueEd!==el)return;toqueEd=null;editar(false);if(!/^(camera|espelhar)$/.test(el.dataset.acao||''))return}
+  if(el=t.closest('[data-pt]'))pags.scrollTo({top:+el.dataset.pt*pags.clientHeight,behavior:'smooth'});
+  else if(el=t.closest('[data-aba]'))aba(+el.dataset.aba);
+  else if(t.closest('[data-sub-volta]'))voltarSub();
+  else if(t.closest('[data-qr]'))telaQr();
+  else if(el=t.closest('[data-cel-tira]')){const id=el.dataset.celTira;guarda({t:`Remover ${el.dataset.nome}?`,m:'Este PC esquece a senha dele. Para usar de novo, precisa parear outra vez.',b:'Remover'},()=>postar({tipo:'remover-celular',id}))}
+  else if(el=t.closest('[data-cel]')){if(!el.classList.contains('on'))postar({tipo:'escolher-celular',id:el.dataset.cel})}
+  else if(t.closest('.cab-c .nm'))telaCelulares();
+  else if(el=t.closest('[data-chave-t]'))alternarCel(el.dataset.chaveT);
+  else if(el=t.closest('[data-item]'))escolher(el);
+  else if(el=t.closest('[data-seta]'))sublista(el.dataset.seta);
+  else if(el=t.closest('[data-tile]'))alternarCel(el.dataset.tile);
+  else if(el=t.closest('[data-acao]')){
+    const a=el.dataset.acao;
+    if(a==='ajustes')postar({tipo:'ajustes'});
+    else if(a==='arquivo')postar({tipo:'escolher-arquivo'});
+    else if(a==='print')postar({tipo:'print'});
+    else if(a==='espelhar')postar({tipo:'espelhar'});
+    else if(a==='camera')postar({tipo:'camera'});
+    else if(a==='sompc'){const on=!E.mod?.somPc;E.mod={...E.mod,somPc:on};el.classList.toggle('on',on);postar({tipo:'chave',chave:'somPc',valor:on})}
+    else if(a==='achar')ajuste('achar',el.classList.contains('on')?0:1);
+    else if(a==='acordado')alternarCel('acordado');
+    else ajuste('tela',E.cel?.tela===false?1:0);
+  }
+  else if(el=t.closest('[data-pl]')){
+    const a=el.dataset.pl;
+    postar({tipo:'player',id:el.closest('[data-pl-card]').dataset.id,a:a==='pp'?el.dataset.acao2:a,arg:''});
+  }
+  else if(el=t.closest('[data-pl-tr]')){
+    const dur=+el.dataset.dur,r=el.getBoundingClientRect();
+    if(dur>0)postar({tipo:'player',id:el.closest('[data-pl-card]').dataset.id,a:'seek',arg:String(Math.round(dur*Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))))});
+  }
+  else if(el=t.closest('[data-fecha-app]'))postar({tipo:'fechar-app',id:el.dataset.fechaApp});
+  else if(el=t.closest('[data-abre-app]'))postar({tipo:'abrir-app',id:el.dataset.abreApp});
+  else if(t.closest('[data-conectar]'))postar({tipo:'conexao'});
+});
+painel.addEventListener('dragover',e=>e.preventDefault());
+painel.addEventListener('drop',e=>{
+  e.preventDefault();
+  if(e.dataTransfer.files.length&&E.conectado&&wv)wv.postMessageWithAdditionalObjects({tipo:'arquivos'},e.dataTransfer.files);
+});
+
+/* dica ao passar o mouse (igual ao exemplo) */
+const dica=document.createElement('div');dica.id='dica';document.body.appendChild(dica);
+let dt;
+const semDica=()=>{clearTimeout(dt);dica.classList.remove('vis')};
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest('[data-d]');clearTimeout(dt);
+  if(!el){dica.classList.remove('vis');return}
+  dt=setTimeout(()=>{
+    const [a,d]=el.dataset.d.split('|');
+    dica.innerHTML=`<b>${esc(a)}</b>${d?`<span>${esc(d)}</span>`:''}`;
+    const r=el.getBoundingClientRect();dica.classList.add('vis');
+    const w=dica.offsetWidth,h=dica.offsetHeight;
+    dica.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
+    dica.style.top=(r.top-h-8<8?r.bottom+8:r.top-h-8)+'px';
+  },380);
+});
+document.addEventListener('mousedown',()=>{document.body.classList.remove('tec');semDica()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab')document.body.classList.add('tec');
+  if(e.key==='Escape'){
+    const g=painel.querySelector('.guarda');
+    if(g){painel.querySelector('.guarda-v').remove();g.remove()}
+    else if(editando)editar(false);
+    else if(!voltarSub()){if(+getComputedStyle(painel).getPropertyValue('--aba'))aba(0);else postar({tipo:'esconder'})} // Esc volta um nível por vez
+  }
+  /* setas andam entre os botões rápidos (3 por linha), como no painel do Windows */
+  const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[e.key],q=e.target.closest?.('.qs-pag .tl');
+  if(k&&q){const l=[...todos('.qs-pag .tl')],i=l.indexOf(q)+k;if(i>=0&&i<l.length){e.preventDefault();document.body.classList.add('tec');l[i].focus({preventScroll:true});l[i].scrollIntoView({block:'nearest',behavior:'smooth'})}}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=switch],.tl[role=button]')){e.preventDefault();e.target.click()}
+});
+/* lembrar onde parei: localStorage fica na pasta do WebView2 do Mirra, então vale entre aberturas do programa */
+let voltouLugar=false;
+function guardaLugar(){
+  if(document.documentElement.classList.contains('cartao'))return; // o cartão do player usa a mesma página
+  try{
+    const s=painel.querySelector('.sub'),t=s&&s.dataset.tipo;
+    localStorage.setItem('mirra-lugar',JSON.stringify({aba:+getComputedStyle(painel).getPropertyValue('--aba')||0,
+      pag:pags&&pags.clientHeight?Math.round(pags.scrollTop/pags.clientHeight):0,sub:/^(redes|aparelhos|lanterna)$/.test(t)?t:''}));
+  }catch{}
+}
+function voltaLugar(){
+  if(document.documentElement.classList.contains('cartao'))return;
+  let l;try{l=JSON.parse(localStorage.getItem('mirra-lugar')||'null')}catch{}
+  if(!l)return;
+  painel.classList.add('sem-anim');
+  if(l.aba)aba(l.aba);
+  if(pags&&l.pag>0&&l.pag*9<ORDEM.length)pags.scrollTop=l.pag*pags.clientHeight;
+  if(l.sub&&!painel.querySelector('.sub')&&TILES[SUB_TILE[l.sub]])sublista(l.sub);
+}
+/* ao reabrir, a mesma animação de entrada do exemplo */
+document.addEventListener('visibilitychange',()=>{
+  semDica();
+  if(document.hidden)editar(false); // fechou editando: guarda o que ficou
+  // ao fechar, guarda onde estava (aba, página, lista aberta): reabre ali, inclusive depois de reiniciar o Mirra
+  if(document.hidden)guardaLugar();
+  if(!document.hidden&&!voltouLugar){voltouLugar=true;voltaLugar()}
+  // no Mirra a própria janela sobe da barra de tarefas (PainelCentral.Deslizar): o painel não anima por dentro
+  if(!document.hidden){painel.classList.remove('sem-anim');painel.style.animation='none';if(!wv){void painel.offsetWidth;painel.style.animation=''}}
+});
+if(wv){wv.addEventListener('message',e=>{const m=e.data||{};
+  if(m.tipo==='estado')pintar(m);else if(m.tipo==='aviso')toast(m.texto,m.icone);else if(m.tipo==='lista')desenharLista(m.qual,m.itens);
+  else if(m.tipo==='qr'){const c=painel.querySelector('[data-qr-cod]');if(c)c.innerHTML=`<img alt="QR code para parear o celular" src="${m.png}">`}
+  else if(m.tipo==='pareado'){const s=painel.querySelector('.sub[data-tipo="qr"]');if(s){fechaSub();toast(m.texto||'Celular pareado','check')}}});postar({tipo:'pronto'})}
+
+// ===== Selo de carregando do One UI 8 (SamsungBatteryStatusChip + SystemEventChipAnimationControllerImpl do SystemUI) =====
+// Unidade u = a da cápsula (16u de altura). Contêiner 78x22u, fundo com scaleX final 0,97 preso do lado da bateria,
+// molas: aparecer amortecimento 0,71 rigidez 200, sumir 0,85 / 300; textos 300 ms (AccelerateDecelerate); onda entra
+// da esquerda em 1000 ms PathInterpolator(0.22,0.25,0,1) (o blur 10 -> 0 já vem nos quadros); fica 3000 ms (BatteryEvent).
+const mola=(z,k)=>{const w=Math.sqrt(k),wd=w*Math.sqrt(1-z*z);return t=>1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t))};
+const acelDesacel=t=>Math.cos((Math.min(1,Math.max(0,t))+1)*Math.PI)/2+.5;
+const bezier=(x1,y1,x2,y2)=>t=>{if(t<=0)return 0;if(t>=1)return 1;let a=0,z=1,m=t;for(let i=0;i<24;i++){m=(a+z)/2;const x=3*(1-m)*(1-m)*m*x1+3*(1-m)*m*m*x2+m*m*m;if(x<t)a=m;else z=m}return 3*(1-m)*(1-m)*m*y1+3*(1-m)*m*m*y2+m*m*m};
+const entraOnda=bezier(.22,.25,0,1);
+let chipFeito=0,chipQuadro=0;
+const ondaImg=new Image();
+function chipSamsung(c,b,dpr){
+  if(!c||!c.png||c.id===chipFeito)return;
+  chipFeito=c.id;
+  if(c.onda&&ondaImg.src!==c.onda)ondaImg.src=c.onda;
+  const bat=b.querySelector('img.bat-cel'),nm=b.closest('.nm');if(!bat||!nm)return;
+  const u=c.u/dpr,W=78*u,H=22*u,nr=nm.getBoundingClientRect(),br=bat.getBoundingClientRect();
+  const capW=br.width,capH=br.height,x0=br.left-nr.left,cy=br.top-nr.top+capH/2;
+  nm.querySelector('.chip-sam')?.remove();
+  const el=document.createElement('div');el.className='chip-sam';
+  el.style.cssText=`left:${x0}px;top:${cy-H/2}px;width:${W}px;height:${H}px`;
+  el.innerHTML=`<div class="fundo" style="background:${c.claro?'rgba(0,0,0,.4)':'rgba(255,255,255,.6)'}"><div style="position:absolute;inset:0;width:${c.nivel/100*W}px;overflow:hidden"><canvas></canvas></div></div><img alt="" src="${c.png}">`;
+  nm.appendChild(el);
+  const fundo=el.firstElementChild,prog=fundo.firstElementChild,cv=prog.firstElementChild,txt=el.lastElementChild;
+  const pw=Math.max(1,Math.round(c.nivel/100*W*dpr)),ph=Math.round(H*dpr);cv.width=pw;cv.height=ph;cv.style.width=pw/dpr+'px';
+  const g=cv.getContext('2d');
+  const outros=[...nm.children].filter(x=>x!==b&&x!==el&&!x.classList.contains('bat'));
+  // texto: centrado no contêiner, que fica 3% para fora do fundo visível (scaleX 0,97 preso do lado da bateria)
+  const sx0=capW/W,sy0=capH/H,ts0=capH*.78/(15*u),dx0=(x0+capW/2)-(x0+W/2),dx1=-.03*W;
+  const ap=mola(.71,200),so=mola(.85,300),FICA=3000,SOME=600,t0=performance.now();
+  bat.style.opacity='0';
+  let ultimo=-1;
+  const quadro=t=>{ // onda: 60 quadros por segundo, grade de 8 colunas, o quadro inteiro espremido na largura nivel% (FIT_XY)
+    if(!ondaImg.complete||!ondaImg.naturalWidth)return;
+    const qw=Math.round(c.u*78),qh=Math.round(c.u*22),n=Math.min(Math.floor(t*60),c.quadros-1);
+    if(n===ultimo)return;ultimo=n;
+    g.clearRect(0,0,pw,ph);g.drawImage(ondaImg,(n%8)*qw,Math.floor(n/8)*qh,qw,qh,0,0,pw,ph);
+  };
+  const passo=agora=>{
+    const t=(agora-t0)/1000;
+    let k,kt,ka,ko;
+    if(t<FICA/1000){k=ap(t);kt=acelDesacel(t/.3);ka=1;ko=Math.max(0,1-t/.067)}
+    else{const d=t-FICA/1000;k=1-so(d);kt=1-acelDesacel(d/.3);ka=1-Math.min(1,d/.3);ko=d<.183?0:Math.min(1,(d-.183)/.27)}
+    const sx=sx0+(.97-sx0)*k,sy=sy0+(1-sy0)*k;
+    fundo.style.transform=`scale(${sx},${sy})`;
+    prog.style.opacity=ka;
+    cv.style.transform=`translateX(${(entraOnda(Math.min(1,t))-1)*W}px)`;
+    txt.style.opacity=kt;
+    txt.style.transform=`translateX(${dx0+(dx1-dx0)*k}px) scale(${ts0+(1-ts0)*(t<FICA/1000?acelDesacel(t/.3):1-acelDesacel((t-FICA/1000)/.3))})`;
+    for(const o of outros)o.style.opacity=ko;
+    quadro(t);
+    if(t<(FICA+SOME)/1000)chipQuadro=requestAnimationFrame(passo);
+    else{el.remove();bat.style.opacity='';for(const o of outros)o.style.opacity=''}
+  };
+  cancelAnimationFrame(chipQuadro);chipQuadro=requestAnimationFrame(passo);
+}
+</script>
+<script src="notas.js"></script>
+</body>
+</html>

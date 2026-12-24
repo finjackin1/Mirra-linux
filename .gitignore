@@ -1,0 +1,20 @@
+# personal settings, keys, logs and internal notes never leave the PC
+usuario/
+pareamento*
+*.keystore*
+*.jks*
+docs/
+dist/
+bin/
+obj/
+CLAUDE.md
+AGENTS.md
+__pycache__/
+*.log
+*.bak
+*.zip
+*.tar.gz
+*.idsig
+.vs/
+.vscode/
+.idea/

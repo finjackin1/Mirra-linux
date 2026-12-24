@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ajustes do Mirra</title>
+<style>
+/* Ajustes do Mirra no jeito das Configurações do Windows 11: NavigationView à esquerda (conta no topo, busca, itens de
+   36 px com indicador de 3x16), páginas com título de 28 px e SettingsCard (68 px, 16 px de folga, ícone 20 com 20 de
+   espaço, descrição 12 px, cantos de 4; CommunityToolkit SettingsCard.xaml), grupos com cabeçalho em negrito. */
+:root{
+  color-scheme:dark;
+  --base:#202020;--t1:#FFFFFF;--t2:rgba(255,255,255,.773);--t3:rgba(255,255,255,.529);--t4:rgba(255,255,255,.365);
+  --ctl:rgba(255,255,255,.059);--ctl-h:rgba(255,255,255,.082);--ctl-p:rgba(255,255,255,.031);
+  --ctl-borda:rgba(255,255,255,.071);--ctl-borda-b:rgba(255,255,255,.094);
+  --sutil-h:rgba(255,255,255,.059);--sutil-p:rgba(255,255,255,.039);
+  --cartao:rgba(255,255,255,.051);--cartao2:rgba(255,255,255,.033);--cartao-borda:rgba(0,0,0,.098);
+  --forte:rgba(255,255,255,.545);--divisor:rgba(255,255,255,.082);
+  --menu:#2C2C2C;--menu-borda:rgba(0,0,0,.2);--dlg:#2B2B2B;--dlg-rod:#202020;
+  --ib-erro:#442726;--ib-ok:#393D1B;
+  --ac:#60CDFF;--sobre-ac:#000000;--ok:#6CCB5F;--critico:#FF99A4;--foco:#FFFFFF;
+}
+:root[data-tema=claro]{
+  color-scheme:light;
+  --base:#F3F3F3;--t1:rgba(0,0,0,.894);--t2:rgba(0,0,0,.62);--t3:rgba(0,0,0,.447);--t4:rgba(0,0,0,.361);
+  --ctl:rgba(255,255,255,.70);--ctl-h:rgba(249,249,249,.50);--ctl-p:rgba(249,249,249,.30);
+  --ctl-borda:rgba(0,0,0,.059);--ctl-borda-b:rgba(0,0,0,.161);
+  --sutil-h:rgba(0,0,0,.035);--sutil-p:rgba(0,0,0,.024);
+  --cartao:rgba(255,255,255,.70);--cartao2:rgba(246,246,246,.5);--cartao-borda:rgba(0,0,0,.059);
+  --forte:rgba(0,0,0,.447);--divisor:rgba(0,0,0,.059);
+  --menu:#F9F9F9;--menu-borda:rgba(0,0,0,.059);--dlg:#FFFFFF;--dlg-rod:#F3F3F3;
+  --ib-erro:#FDE7E9;--ib-ok:#DFF6DD;
+  --ac:#005FB8;--sobre-ac:#FFFFFF;--ok:#0F7B0F;--critico:#C42B1C;--foco:rgba(0,0,0,.894);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--base)}
+body{font:400 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased;user-select:none;display:grid;grid-template-columns:280px 1fr}
+button{font:inherit;color:inherit;background:none;border:0;text-align:left}
+body:not(.tec) :focus-visible{outline:none}
+body.tec :focus-visible{outline:2px solid var(--foco);outline-offset:1px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--t4);border-radius:3px;border:1px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--t3);background-clip:padding-box}
+.g{width:var(--s,auto);height:var(--s,auto);font-size:var(--s,16px);display:inline-grid;place-items:center;flex:none;font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1;-webkit-font-smoothing:antialiased}
+.ic{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.gira{display:inline-grid;animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+@keyframes vela{from{opacity:0}}
+
+/* ===== navegação ===== */
+.nav{display:flex;flex-direction:column;min-height:0;padding-top:8px}
+.conta{display:flex;align-items:center;gap:16px;margin:4px 12px 12px;padding:8px;border-radius:4px;transition:background .083s}
+.conta:hover{background:var(--sutil-h)}.conta:active{background:var(--sutil-p)}
+.av{width:64px;height:64px;border-radius:50%;background:var(--ctl-h);display:grid;place-items:center;color:var(--t1);flex:none;position:relative}
+.av i.pt{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:var(--t4);box-shadow:0 0 0 3px var(--base);transition:background .25s}
+.av.on i.pt{background:var(--ok)}
+.conta .tx{min-width:0}
+.conta b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conta .tx span{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.busca{position:relative;margin:0 16px 12px}
+.busca input{width:100%;height:32px;padding:0 36px 0 11px;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--forte);color:var(--t1);font:inherit;outline:0;user-select:text}
+.busca input:hover{background:var(--ctl-h)}
+.busca input:focus{background:var(--base);border-bottom:2px solid var(--ac)}
+.busca input::placeholder{color:var(--t2)}
+.busca>.g{position:absolute;right:11px;top:8px;color:var(--t2);pointer-events:none}
+.sug{position:absolute;left:0;right:0;top:36px;z-index:20;background:var(--menu);border:1px solid var(--menu-borda);border-radius:8px;padding:4px 0;box-shadow:0 8px 16px rgba(0,0,0,.26);max-height:360px;overflow-y:auto;animation:abreM .25s cubic-bezier(0,0,0,1)}
+@keyframes abreM{from{opacity:0;transform:translateY(-8px)}}
+.sug button{display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:0 4px;min-height:40px;padding:4px 12px;border-radius:4px}
+.sug button:hover,.sug button.sel{background:var(--sutil-h)}
+.sug small{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.sug .nada{padding:8px 16px;color:var(--t2)}
+.itens{position:relative;flex:1;overflow-y:auto;padding-bottom:8px}
+.item{display:flex;align-items:center;gap:16px;width:calc(100% - 8px);height:36px;margin:2px 4px;padding:0 12px 0 16px;border-radius:4px;transition:background .083s}
+.item:hover{background:var(--sutil-h)}.item:active{background:var(--sutil-p)}
+.item.on{background:var(--sutil-h)}.item.on:hover{background:var(--sutil-p)}
+.ind{position:absolute;left:4px;top:12px;width:3px;height:16px;border-radius:2px;background:var(--ac);transition:top .25s cubic-bezier(0,0,0,1)}
+.ind.sem{transition:none}
+
+/* ===== conteúdo ===== */
+.cont{overflow-y:auto;overflow-x:hidden;min-height:0;padding:0 36px 36px 28px;scrollbar-gutter:stable}
+.pagina{max-width:1000px}
+.pagina.entra{animation:entra .25s cubic-bezier(0,0,0,1)}
+.pagina.drill{animation:drill .25s cubic-bezier(0,0,0,1)}
+.pagina.volta{animation:volta .25s cubic-bezier(0,0,0,1)}
+@keyframes entra{from{transform:translateY(28px)}}
+@keyframes drill{from{transform:translateX(40px)}}
+@keyframes volta{from{transform:translateX(-40px)}}
+.tit{display:flex;align-items:center;gap:12px;font:600 28px/36px "Segoe UI Variable Display","Segoe UI",sans-serif;margin:28px 0 24px;white-space:nowrap}
+.tit .bc{color:var(--t2);border-radius:4px;transition:color .083s}
+.tit .bc:hover{color:var(--t1)}
+.tit .g{color:var(--t2)}
+.sec{font-weight:600;margin:28px 0 8px 1px}
+.sec:first-child{margin-top:0}
+.grupo{display:flex;flex-direction:column;gap:4px}
+.card{display:flex;align-items:center;min-height:68px;padding:0 16px;border-radius:4px;background:var(--cartao);border:1px solid var(--cartao-borda);transition:background .083s}
+.card.clic:hover{background:var(--ctl-h)}.card.clic:active{background:var(--ctl-p)}
+.c-ic{width:20px;height:20px;margin:0 20px 0 2px;display:grid;place-items:center;flex:none;color:var(--t1)}
+.c-tx{flex:1;min-width:0;padding:12px 0}
+.c-d{font-size:12px;line-height:16px;color:var(--t2)}
+.c-ctl{display:flex;align-items:center;gap:8px;margin-left:16px;flex:none}
+.c-v{color:var(--t2);user-select:text}
+.c-breve{font-size:12px;line-height:16px;color:var(--t2);padding:2px 8px;border-radius:4px;background:var(--ctl)}
+.card.breve .c-n,.card.breve .c-ic{color:var(--t3)}
+.seta{color:var(--t1);margin-left:4px}
+.card.vazio .c-n{color:var(--t2)}
+/* chave (ToggleSwitch: 40x20, polegar 12 que cresce no hover, texto Ativado/Desativado à esquerda) */
+.tg{display:flex;align-items:center;gap:12px;height:32px;padding-left:8px;border-radius:4px}
+.tg-t{min-width:72px;text-align:right}
+.chave{width:40px;height:20px;border-radius:10px;background:var(--ctl-p);box-shadow:inset 0 0 0 1px var(--forte);position:relative;flex:none;transition:background .083s}
+.chave:after{content:"";position:absolute;top:4px;left:4px;width:12px;height:12px;border-radius:50%;background:var(--t2);transition:transform .167s cubic-bezier(.55,.55,0,1),width .083s,height .083s,top .083s,background .083s}
+.tg:hover .chave:after{width:14px;height:14px;top:3px}
+.chave.on{background:var(--ac);box-shadow:none}
+.chave.on:after{background:var(--sobre-ac);transform:translateX(20px)}
+.tg:hover .chave.on:after{transform:translateX(18px)}
+.tg:active .chave:after{width:17px}
+.tg:active .chave.on:after{transform:translateX(15px)}
+/* expansor (SettingsExpander): a de baixo só vale com a de cima ligada */
+.exp-cab{cursor:default}
+.exp-cab:hover{background:var(--ctl-h)}
+.exp.aberto .exp-cab{border-radius:4px 4px 0 0}
+.exp-sv{width:32px;height:32px;margin-right:-8px;display:grid;place-items:center;border-radius:4px;transition:background .083s}
+.exp-cab:hover .exp-sv{background:var(--sutil-h)}
+.exp-sv .g{transition:transform .25s cubic-bezier(0,0,0,1)}
+.exp.aberto .exp-sv .g{transform:rotate(180deg)}
+.exp-corpo{display:grid;grid-template-rows:0fr;transition:grid-template-rows .15s cubic-bezier(1,0,1,1)}
+.exp.aberto .exp-corpo{grid-template-rows:1fr;transition:grid-template-rows .25s cubic-bezier(0,0,0,1)}
+.exp-in{overflow:hidden;min-height:0}
+.exp-in .card{border-radius:0;border-top:0;background:var(--cartao2);padding-left:58px}
+.exp-in .card:last-child{border-radius:0 0 4px 4px}
+.card.dis .c-n,.card.dis .c-d,.card.dis .tg-t{color:var(--t4)}
+.card.dis .tg{pointer-events:none}
+.card.dis .chave{opacity:.4}
+/* controles */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;min-width:120px;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--ctl-borda-b);color:var(--t1);white-space:nowrap;transition:background .083s}
+.btn:hover{background:var(--ctl-h)}.btn:active{background:var(--ctl-p);color:var(--t2)}
+.btn.pri{background:var(--ac);color:var(--sobre-ac);border-color:rgba(255,255,255,.08);border-bottom-color:rgba(0,0,0,.4)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ac) 90%,transparent)}
+.btn.pri:active{background:color-mix(in srgb,var(--ac) 80%,transparent)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.ib{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;flex:none;transition:background .083s}
+.ib:hover{background:var(--sutil-h)}.ib:active{background:var(--sutil-p)}
+.campo{width:260px;height:32px;padding:0 10px;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--forte);color:var(--t1);font:inherit;outline:0;user-select:text}
+.campo:hover{background:var(--ctl-h)}
+.campo:focus{background:var(--base);border-bottom:2px solid var(--ac)}
+.campo::placeholder{color:var(--t2)}
+.acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.bloco{display:block;padding:16px 16px 16px 58px;color:var(--t1)}
+.bloco ol{padding-left:18px}.bloco li+li{margin-top:4px}
+.bloco p{color:var(--t2);font-size:12px;line-height:16px;margin-top:12px}
+.qr{display:flex;gap:28px;align-items:center;padding-left:16px}
+.qr-cod{width:200px;height:200px;border-radius:8px;background:#fff;display:grid;place-items:center;flex:none;color:#000}
+.qr-cod img{width:184px;height:184px;image-rendering:pixelated}
+.infobar{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:4px;margin-top:12px;border:1px solid var(--cartao-borda);animation:vela .15s}
+.infobar.erro{background:var(--ib-erro)}.infobar.erro .g{color:var(--critico)}
+.infobar.ok{background:var(--ib-ok)}.infobar.ok .g{color:var(--ok)}
+.pisca{animation:pisca 1.4s ease-out}
+@keyframes pisca{0%,50%{box-shadow:inset 0 0 0 2px var(--ac)}100%{box-shadow:inset 0 0 0 2px transparent}}
+/* menu, caixa de confirmação, aviso e dica */
+.menu{position:fixed;z-index:30;min-width:200px;background:var(--menu);border:1px solid var(--menu-borda);border-radius:8px;padding:4px 0;box-shadow:0 8px 16px rgba(0,0,0,.26);animation:abreM .25s cubic-bezier(0,0,0,1)}
+.menu button{display:flex;align-items:center;gap:12px;width:calc(100% - 8px);margin:0 4px;height:32px;padding:0 12px;border-radius:4px}
+.menu button:hover{background:var(--sutil-h)}
+.dlg-fundo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.3);display:grid;place-items:center;animation:vela .15s}
+.dlg{width:420px;background:var(--dlg);border:1px solid var(--menu-borda);border-radius:8px;overflow:hidden;box-shadow:0 32px 64px rgba(0,0,0,.37);animation:dlg .25s cubic-bezier(0,0,0,1)}
+@keyframes dlg{from{opacity:0;transform:scale(1.05)}}
+.dlg-c{padding:24px}
+.dlg h2{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;margin-bottom:12px}
+.dlg-r{display:flex;gap:8px;padding:24px;background:var(--dlg-rod);border-top:1px solid var(--cartao-borda)}
+.dlg-r .btn{flex:1;min-width:0}
+/* gravador do atalho: teclas congeladas como "teclinhas" */
+.teclas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;margin-top:16px}
+.kbd{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:6px;background:var(--cartao);border:1px solid var(--menu-borda);border-bottom-width:2px;font-weight:600}
+.kbd button{width:22px;height:22px;margin-right:-6px;border-radius:4px;display:grid;place-items:center;opacity:.7}
+.kbd button:hover{background:var(--sutil-h);opacity:1}
+.mais,.espera{opacity:.6}
+.grav-av{min-height:20px;margin-top:8px;font-size:12px;color:var(--critico)}
+.avisinho{position:fixed;z-index:35;left:calc(50% + 140px);bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;background:var(--menu);border:1px solid var(--menu-borda);box-shadow:0 8px 16px rgba(0,0,0,.26);animation:sobeA .25s cubic-bezier(0,0,0,1)}
+.avisinho .g{color:var(--ok)}.avisinho.aviso .g{color:var(--critico)}
+.avisinho.sai{opacity:0;transform:translate(-50%,8px);transition:opacity .15s ease-in,transform .15s ease-in}
+@keyframes sobeA{from{opacity:0;transform:translate(-50%,12px)}}
+#dica{position:fixed;z-index:50;max-width:320px;padding:6px 8px 8px;border-radius:4px;background:var(--menu);border:1px solid var(--menu-borda);font-size:12px;line-height:16px;box-shadow:0 4px 8px rgba(0,0,0,.26);opacity:0;pointer-events:none;transition:opacity .15s}
+#dica.vis{opacity:1}
+#dica span{display:block;color:var(--t2)}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <button class="conta" data-ir="celulares"><span class="av" data-av>__AV__<i class="pt"></i></span><span class="tx"><b data-k="nome">Mirra</b><span data-k="sub">Sem celular</span></span></button>
+  <div class="busca"><input id="busca" placeholder="Localizar uma configuração" spellcheck="false" autocomplete="off" aria-label="Localizar uma configuração"><i class="g" style="--s:14px" aria-hidden="true">&#xe721;</i></div>
+  <div class="itens" role="tablist"><i class="ind sem"></i></div>
+</nav>
+<main class="cont"><div class="pagina"></div></main>
+<script src="comum.js"></script>
+<script>
+const wv=window.chrome&&window.chrome.webview,postar=m=>wv&&wv.postMessage(m);
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+Object.assign(GLIFO,{copiar:'e8c8',colar:'e77f',digital:'e928',jogo:'e7fc',raio:'e945',teclado:'e765',endereco:'e968',motor:'e90f',info:'e946',
+  sair:'e7e8',tres:'e712',bateria:'e83f',erro:'ea39',okc:'e930',busca:'e721',cel:'e8ea'});
+Object.assign(ROWS,{
+  notifAviso:{n:'Avisos na tela do PC',d:'Clicar abre a conversa no app',i:'notif',t:'Os avisos aparecem no canto da tela'},
+  notifClip:{n:'Copiar e colar entre os dois',d:'Texto e prints copiados nos dois lados',i:'copiar',t:'O que você copia no celular cola no PC, e o contrário'},
+  sensDig:{n:'Digital desbloqueia o PC',d:'Tocar no sensor do celular destrava o PC',i:'digital',t:'Usa a digital do celular para entrar no PC'},
+  sensGiro:{n:'Celular como volante ou mouse',d:'Giroscópio e acelerômetro',i:'jogo',t:'Mexer o celular move o controle virtual'},
+  sensLuz:{n:'Brilho do monitor pela luz',d:'Sensor de luz do celular',i:'brilho',t:'Ajusta o monitor conforme a luz do quarto'},
+  sensTranca:{n:'Trancar o PC ao se afastar',d:'Bloqueia quando o celular some',i:'cadeado',t:'Bloqueia o PC quando o sinal do celular cai'},
+  win:{n:'Iniciar com o PC',d:'Fica pronto na bandeja ao ligar o PC',i:'pc',t:'O Mirra abre sozinho quando você entra no Linux'},
+  rap:{n:'Iniciar mais rápido',d:'Abre já na entrada, sem esperar',i:'raio',t:'Usa uma tarefa agendada em vez da lista de início'},
+  auto:{n:'Iniciar sozinho no celular',d:'Depois de reiniciar o celular, sem precisar do PC',i:'cel',t:'Muda 3 coisas no celular: depuração pelo Wi-Fi fica ligada ao reiniciar, a autorização não vence e o app Mirra ganha uma chave para ligar o motor sozinho. Desligar desfaz as duas primeiras e apaga a chave'},
+  acrilico:{n:'Fundo transparente na Central',d:'Acrílico como as Configurações rápidas do Windows 11',i:'brilho',t:'Desligue se a Central aparecer com o fundo preto'},
+  atalho:{n:'Atalho para abrir a Central',d:'Abre e fecha a Central de qualquer programa',i:'teclado',t:'Use a combinação abaixo em qualquer programa'}
+});
+/* o que já funciona de verdade (o resto aparece com "Em breve") */
+const LIG={notif:'notif',notifAviso:'notifAviso',notifClip:'notifClip',players:'midia',playerPcCel:'midiaPc',somPcCel:'somPc',avisosBat:'avisosBat'};
+const OPC=['win','rap','atalho','auto','acrilico'];
+const existe=id=>!!LIG[id]||OPC.includes(id);
+let E={conectado:false,mod:{},opc:{},celulares:[]};
+const ligado=id=>LIG[id]?!!(E.mod||{})[LIG[id]]:OPC.includes(id)?!!(E.opc||{})[id]:false;
+
+/* páginas como as categorias das Configurações; item = id de ROWS, [id,[filhas]] = expansor, '@x' = cartão de LINKS */
+const PAGS=[
+  {k:'celulares',n:'Celulares',i:'cel',t:'Celulares pareados, conexão e motor de janelas'},
+  {k:'notificacoes',n:'Notificações',i:'notif',t:'Avisos, ligações e SMS do celular',g:[['',[['notif',['notifAviso']],'ligacoes','sms']]]},
+  {k:'transferencia',n:'Área de transferência',i:'colar',t:'Copiar e colar entre o celular e o PC',g:[['',['notifClip']]]},
+  {k:'midia',n:'Mídia e som',i:'som',t:'Players, áudio e microfone',g:[['Players',['players','playerPcCel']],['Som',['somCelPc','somPcCel','mic']]]},
+  {k:'tela',n:'Tela e câmera',i:'cam',t:'Espelhar a tela e usar a câmera',g:[['',['espelhar','webcam']]]},
+  {k:'sensores',n:'Sensores',i:'digital',t:'Digital, giroscópio, luz e distância',g:[['',['sensDig','sensGiro','sensLuz','sensTranca']]]},
+  {k:'bateria',n:'Bateria',i:'bateria',t:'Proteção e avisos da bateria do celular',g:[['',['protegerBat','avisosBat']]]},
+  {k:'mirra',n:'Mirra',i:'espelhar',t:'Início com o PC, versão e sair',g:[['Inicialização',[['win',['rap']]]],['Aparência',['acrilico']],['Teclado',['atalho','@tecla']],['Sobre',['@versao','@sair']]]}
+];
+PAGS[0].g=[['',['@lista','@adicionar']],['Conexão',['@endereco','@motor','auto','@atalhos']]];
+const PAG=Object.fromEntries(PAGS.map(p=>[p.k,p]));
+const LINKS={
+  adicionar:{n:'Adicionar celular',d:()=>'Pelo QR code no app Mirra, ou pelo cabo USB',i:'mais',b:'Adicionar dispositivo',t:'Parear um celular novo'},
+  endereco:{n:'Endereço do celular',d:()=>E.ip?`Agora: ${E.ip}`:'Se ele não aparecer sozinho',i:'endereco',sub:1,t:'Digitar o endereço do Wi-Fi do celular'},
+  motor:{n:'Motor de janelas',d:()=>E.motor?'Ativo: abre os apps em janelas do PC':'Parado · clique para ativar',i:'motor',sub:1,t:'O motor abre cada app do celular numa janela do PC'},
+  atalhos:{n:'Apps do celular no Menu Iniciar',d:()=>E.atalhos>0?`${E.atalhos} apps na pasta "Apps do celular" · pesquise no Iniciar`:'Aparecem quando o celular conectar',i:'apps',t:'Pesquise o nome do app no Iniciar para abrir numa janela'},
+  tecla:{n:'Combinação',d:()=>E.tecla||'Alt+Shift+M',i:'teclado',b:'Mudar',t:'Clique em Mudar, aperte a combinação e confira antes de aplicar'},
+  versao:{n:'Versão',d:()=>'Mirra para Linux',i:'info',v:()=>E.versao||'—',t:'Versão instalada do Mirra'},
+  sair:{n:'Sair do Mirra',d:()=>'Fecha o Mirra até abrir de novo',i:'sair',b:'Sair',t:'Os apps abertos fecham e o celular desconecta'}
+};
+const SUBS={
+  endereco:{pai:'celulares',n:'Endereço do celular'},
+  motor:{pai:'celulares',n:'Motor de janelas'},
+  qr:{pai:'celulares',n:'Adicionar celular'}
+};
+
+/* ===== montagem ===== */
+const D2=(n,t)=>`data-d="${esc(n)}${t?'|'+esc(t):''}"`;
+const chaveHTML=id=>`<button class="tg" role="switch" aria-checked="false" data-chave="${id}" aria-label="${esc(ROWS[id].n)}"><span class="tg-t">Desativado</span><span class="chave"></span></button>`;
+function cardChave(id,{filho=false,exp=false}={}){
+  const R=ROWS[id],ok=existe(id);
+  return `<div class="card${ok?'':' breve'}${filho?' filho':''}${exp?' exp-cab':''}" data-id="${id}" ${D2(R.n,ok?R.t:R.t+'. Ainda não existe')}>
+    ${filho?'':`<span class="c-ic">${ic(R.i,20)}</span>`}<div class="c-tx"><div class="c-n">${esc(R.n)}</div><div class="c-d">${esc(R.d)}</div></div>
+    <div class="c-ctl">${ok?chaveHTML(id):'<span class="c-breve">Em breve</span>'}${exp?`<span class="exp-sv" aria-hidden="true">${ic('baixo',12)}</span>`:''}</div></div>`;
+}
+const abertos={};
+const expHTML=(id,f)=>`<div class="exp${abertos[id]?' aberto':''}" data-exp="${id}">${cardChave(id,{exp:true})}<div class="exp-corpo"><div class="exp-in">${f.map(x=>cardChave(x,{filho:true})).join('')}</div></div></div>`;
+function cardLink(k){
+  if(k==='lista')return '<div class="grupo" data-lista-cel></div>';
+  const L=LINKS[k];
+  return `<div class="card${L.sub?' clic':''}" data-link="${k}" ${L.sub?'role="button" tabindex="0"':''} ${D2(L.n,L.t)}><span class="c-ic">${ic(L.i,20)}</span><div class="c-tx"><div class="c-n">${L.n}</div><div class="c-d" data-desc="${k}">${esc(L.d())}</div></div>
+    <div class="c-ctl">${L.v?`<span class="c-v" data-val="${k}">${esc(L.v())}</span>`:L.b?`<button class="btn" data-botao="${k}">${L.b}</button>`:L.sub?`<span class="seta">${ic('dir',12)}</span>`:''}</div></div>`;
+}
+const itemHTML=x=>Array.isArray(x)?expHTML(x[0],x[1]):x[0]==='@'?cardLink(x.slice(1)):cardChave(x);
+const pagHTML=P=>P.g.map(([t,l])=>`${t?`<div class="sec">${t}</div>`:''}<div class="grupo">${l.map(itemHTML).join('')}</div>`).join('').replace(/^<div class="grupo">/,'<div class="grupo" style="margin-top:0">');
+const campo=(id,ph,v,extra='')=>`<input class="campo" id="${id}" placeholder="${ph}" value="${esc(v||'')}" spellcheck="false" autocomplete="off" ${extra}>`;
+const subHTML={
+  endereco:()=>`<div class="grupo"><div class="card"><span class="c-ic">${ic('endereco',20)}</span><div class="c-tx"><div class="c-n">Endereço no Wi-Fi</div><div class="c-d">Abra o app Mirra no celular e copie o número de "Endereço no Wi-Fi"</div></div>
+    <div class="c-ctl">${campo('f-ip','Ex.: 192.168.0.15',E.ip)}<button class="btn pri" data-cfg-ir="endereco">Conectar</button></div></div></div><div data-msg></div>`,
+  motor:()=>`<div class="grupo"><div class="card"><span class="c-ic">${ic('motor',20)}</span><div class="c-tx"><div class="c-n">Estado</div><div class="c-d" data-desc="motor">${esc(LINKS.motor.d())}</div></div>
+    <div class="c-ctl"><button class="btn" data-cfg-ir="ativar" ${D2('Já pareei','Tenta ativar sem código (vale até o celular reiniciar)')}>Já pareei</button></div></div></div>
+    <div class="sec">Parear pela Depuração sem fio</div>
+    <div class="grupo"><div class="card bloco"><ol><li>No celular: Opções do desenvolvedor → Depuração sem fio → Ligar.</li><li>Toque em "Parear dispositivo com código de pareamento".</li><li>Digite abaixo o endereço e o código que aparecerem.</li></ol><p>O motor abre cada app numa janela do PC. Ele liga pela Depuração sem fio do Android, uma vez a cada reinício do celular.</p></div>
+    <div class="card"><span class="c-ic">${ic('endereco',20)}</span><div class="c-tx"><div class="c-n">Endereço e porta</div><div class="c-d">Aparece na tela de pareamento do celular</div></div><div class="c-ctl">${campo('f-end','Ex.: 192.168.0.15:37123',E.ip?E.ip+':':'')}</div></div>
+    <div class="card"><span class="c-ic">${ic('cadeado',20)}</span><div class="c-tx"><div class="c-n">Código de pareamento</div><div class="c-d">6 números</div></div><div class="c-ctl">${campo('f-cod','Ex.: 123456','','maxlength="6" inputmode="numeric"')}</div></div></div>
+    <div class="acoes"><button class="btn pri" data-cfg-ir="parear">Parear e ativar</button></div><div data-msg></div>`,
+  qr:()=>`<div class="grupo"><div class="card bloco qr"><div class="qr-cod" data-qr-cod><span class="gira">${ic('gira',28)}</span></div><div><ol><li>No celular, abra o app <b>Mirra</b>.</li><li>Toque em <b>Parear com um PC (ler QR code)</b>.</li><li>Aponte a câmera para este código.</li></ol>
+    <p>Ou ligue o celular no cabo USB com a depuração USB ligada: ele pareia sozinho. O código vale por 10 minutos e só serve para um celular.</p></div></div></div>`
+};
+
+$('[data-av]').innerHTML=$('[data-av]').innerHTML.replace('__AV__',ic('cel',28));
+const itens=$('.itens');
+itens.insertAdjacentHTML('beforeend',PAGS.map(p=>`<button class="item" role="tab" data-ir="${p.k}" ${D2(p.n,p.t)}>${ic(p.i,16)}<span>${p.n}</span></button>`).join(''));
+
+let atual='',sub=null,espera=0;
+function marcarNav(){
+  $$('.item').forEach(b=>{const on=b.dataset.ir===atual;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  const b=$(`.item[data-ir="${atual}"]`),ind=$('.ind');
+  if(b)ind.style.top=(b.offsetTop+10)+'px';
+}
+function montar(titulo,corpo,anim){
+  const p=$('.pagina');
+  p.innerHTML=`<h1 class="tit">${titulo}</h1>${corpo}`;
+  $('.cont').scrollTop=0;
+  p.classList.remove('entra','drill','volta');
+  if(anim){void p.offsetWidth;p.classList.add(anim)}
+  pintar(E);
+}
+function sairSub(){if(sub==='qr')postar({tipo:'qr-fechar'});clearTimeout(espera);espera=0}
+function navegar(k,anim='entra'){
+  const P=PAG[k];if(!P)return;
+  sairSub();
+  const mesma=atual===k&&!sub;
+  atual=k;sub=null;marcarNav();
+  if(mesma)return;
+  montar(esc(P.n),pagHTML(P),anim);
+}
+function abrirSub(k){
+  const S=SUBS[k];if(!S)return;
+  sairSub();
+  if(atual!==S.pai){atual=S.pai;marcarNav()}
+  sub=k;
+  montar(`<button class="bc" data-volta>${esc(PAG[S.pai].n)}</button>${ic('dir',16)}<span>${esc(S.n)}</span>`,subHTML[k](),'drill');
+  if(k==='qr')postar({tipo:'qr'});
+  const f={endereco:'f-ip',motor:'f-end'}[k];
+  if(f)setTimeout(()=>{const i=$('#'+f);if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},260);
+}
+function voltar(){if(!sub)return false;const p=SUBS[sub].pai;sairSub();sub=null;atual='';navegar(p,'volta');return true}
+/* chamado pelo PC (abrir numa página certa) */
+function ir(k){if(!k)return;if(SUBS[k])abrirSub(k);else navegar(k)}
+/* janela escondida: fecha o que estava solto (a página fica, como nas Configurações) */
+function fechou(){
+  semDica();fechaMenus();
+  if(gravando)gravar(false);
+  const d=$('.dlg-fundo');if(d)d.remove();
+  if(sub==='qr')voltar();
+}
+
+/* ===== estado ===== */
+function pintar(e){
+  E=e;
+  if(e.tema){
+    const r=document.documentElement,t=e.tema;
+    r.dataset.tema=t.claro?'claro':'escuro';
+    const ac=t.claro?t.d1:t.l2;
+    if(ac)r.style.setProperty('--ac',ac);else r.style.removeProperty('--ac');
+  }
+  txt($('[data-k="nome"]'),e.conectado?e.nome:'Mirra');
+  txt($('[data-k="sub"]'),e.conectado?`Conectado${e.bat!=null?` · ${e.bat}%${e.carregando?' carregando':''}`:''}`:e.conectando?'Conectando…':(e.celulares||[]).length?'Celular desconectado':'Nenhum celular pareado');
+  $('[data-av]').classList.toggle('on',!!e.conectado);
+  $$('[data-chave]').forEach(el=>{
+    const id=el.dataset.chave,on=ligado(id);
+    el.setAttribute('aria-checked',on);
+    txt(el.querySelector('.tg-t'),on?'Ativado':'Desativado');
+    el.querySelector('.chave').classList.toggle('on',on);
+  });
+  $$('.exp').forEach(x=>{const on=ligado(x.dataset.exp);x.querySelectorAll('.filho').forEach(f=>f.classList.toggle('dis',!on))});
+  $$('[data-desc]').forEach(el=>txt(el,LINKS[el.dataset.desc].d()));
+  $$('[data-val]').forEach(el=>txt(el,LINKS[el.dataset.val].v()));
+  desenharCel();
+  if(e.motor&&sub==='motor'&&espera)resposta('motor',true,'');
+}
+function desenharCel(){
+  const L=$('[data-lista-cel]');if(!L)return;
+  const l=E.celulares||[];
+  const h=l.length?l.map(c=>{
+    const con=c.atual&&E.conectado;
+    const st=con?`Conectado${E.bat!=null?' · Bateria '+E.bat+'%':''}`:c.atual?(E.conectando?'Conectando…':E.naoPareado?'Não pareado · pareie de novo':'Desconectado'):'Pareado';
+    const bt=c.atual?`<button class="btn" data-conexao ${E.conectando?'disabled':''}>${E.conectando?`<span class="gira">${ic('gira',16)}</span>Conectando…`:con?'Desconectar':'Conectar'}</button>`
+      :`<button class="btn" data-usar="${esc(c.id)}" ${D2('Usar este','Troca para este celular')}>Usar este</button>`;
+    return `<div class="card" data-cel="${esc(c.id)}" ${D2(c.nome,st)}><span class="c-ic">${ic('cel',20)}</span><div class="c-tx"><div class="c-n">${esc(c.nome)}</div><div class="c-d">${st}</div></div><div class="c-ctl">${bt}<button class="ib" data-menu-cel="${esc(c.id)}" data-nome="${esc(c.nome)}" aria-label="Mais opções" ${D2('Mais opções')}>${ic('tres',16)}</button></div></div>`;
+  }).join(''):`<div class="card vazio"><span class="c-ic">${ic('cel',20)}</span><div class="c-tx"><div class="c-n">Nenhum celular pareado</div><div class="c-d">Adicione um aqui embaixo</div></div></div>`;
+  if(L.feito!==h){L.feito=h;L.innerHTML=h}
+}
+
+/* ===== endereço e motor ===== */
+function info(tipo,m){
+  const c=$('[data-msg]');if(!c)return;
+  c.innerHTML=tipo?`<div class="infobar ${tipo}" role="status">${ic(tipo==='ok'?'okc':'erro',16)}<span>${esc(m)}</span></div>`:'';
+}
+function cfgIr(a){
+  const v=id=>($('#'+id)?.value||'').trim(),b=$(`[data-cfg-ir="${a}"]`);
+  if(a==='endereco'&&!v('f-ip'))return info('erro','Digite o endereço que aparece no app Mirra do celular.');
+  if(a==='parear'&&(!v('f-end')||!/^\d{6}$/.test(v('f-cod'))))return info('erro','Digite o endereço com a porta e o código de 6 números.');
+  info();
+  $$('.pagina .btn').forEach(x=>x.disabled=true);
+  b.innerHTML=`<span class="gira">${ic('gira',16)}</span>${a==='endereco'?'Conectando…':'Ativando…'}`;
+  postar(a==='endereco'?{tipo:'endereco',ip:v('f-ip')}:a==='parear'?{tipo:'parear',end:v('f-end'),cod:v('f-cod')}:{tipo:'ativar-motor'});
+  clearTimeout(espera);
+  espera=setTimeout(()=>resposta(a==='endereco'?'endereco':'motor',false,'O celular não respondeu. Confira se ele está no mesmo Wi-Fi.'),a==='ativar'?20000:45000);
+}
+function resposta(tipo,ok,m){
+  if(sub!==tipo)return;
+  clearTimeout(espera);espera=0;
+  $$('.pagina .btn').forEach(x=>x.disabled=false);
+  $$('[data-cfg-ir]').forEach(x=>x.textContent={endereco:'Conectar',parear:'Parear e ativar',ativar:'Já pareei'}[x.dataset.cfgIr]);
+  if(ok)info('ok',tipo==='endereco'?'Endereço salvo. O Mirra vai usar este número.':'Motor ativado. Os apps já abrem em janelas do PC.');
+  else info('erro',m||'Não deu certo. Confira os números e tente de novo.');
+}
+
+/* ===== menu, confirmação e aviso ===== */
+function fechaMenus(){$$('.menu,.sug').forEach(x=>x.remove())}
+function menuCel(b){
+  fechaMenus();
+  const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');
+  m.innerHTML=`<button role="menuitem" data-tira="${b.dataset.menuCel}">${ic('x',16)}Remover celular</button>`;
+  document.body.appendChild(m);
+  const r=b.getBoundingClientRect();
+  m.style.left=Math.min(innerWidth-m.offsetWidth-8,r.right-m.offsetWidth)+'px';
+  m.style.top=(r.bottom+4+m.offsetHeight>innerHeight?r.top-m.offsetHeight-4:r.bottom+4)+'px';
+  m.querySelector('button').onclick=()=>{fechaMenus();confirma(`Remover ${b.dataset.nome}?`,'Este PC esquece a senha dele. Para usar de novo, precisa parear outra vez.','Remover',()=>postar({tipo:'remover-celular',id:b.dataset.menuCel}))};
+}
+function confirma(t,m,b,fn){
+  const d=document.createElement('div');d.className='dlg-fundo';
+  d.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><div class="dlg-c"><h2>${esc(t)}</h2><p>${esc(m)}</p></div><div class="dlg-r"><button class="btn pri" data-ok>${esc(b)}</button><button class="btn" data-nao>Cancelar</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-nao]').focus();
+  d.onclick=ev=>{if(ev.target.closest('[data-ok]')){d.remove();fn()}else if(ev.target.closest('[data-nao]'))d.remove()};
+}
+let avT;
+function avisa(texto,icone='check'){
+  $$('.avisinho').forEach(x=>x.remove());
+  const a=document.createElement('div');a.className='avisinho'+(icone==='aviso'?' aviso':'');a.setAttribute('role','status');
+  a.innerHTML=`${ic(icone==='aviso'?'erro':'okc',16)}<span>${esc(texto)}</span>`;
+  document.body.appendChild(a);
+  clearTimeout(avT);avT=setTimeout(()=>{a.classList.add('sai');setTimeout(()=>a.remove(),160)},2600);
+}
+
+/* ===== busca (como a das Configurações: sugestões embaixo da caixa) ===== */
+const semAc=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const INDICE=[];
+PAGS.forEach(P=>{
+  INDICE.push({n:P.n,d:P.t,i:P.i,pag:P.k});
+  P.g.forEach(([,l])=>l.flat(2).forEach(x=>{
+    if(x[0]==='@'){const k=x.slice(1);if(LINKS[k])INDICE.push({n:LINKS[k].n,d:P.n,i:LINKS[k].i,pag:P.k,alvo:k,link:1})}
+    else INDICE.push({n:ROWS[x].n,d:P.n,i:ROWS[x].i,pag:P.k,alvo:x,chave:ROWS[x].d})
+  }));
+});
+const busca=$('#busca');
+function sugerir(){
+  fechaMenus();
+  const q=semAc(busca.value.trim());if(!q)return;
+  const r=INDICE.filter(x=>semAc(x.n+' '+(x.chave||'')+' '+x.d).includes(q)).slice(0,8);
+  const s=document.createElement('div');s.className='sug';s.setAttribute('role','listbox');
+  s.innerHTML=r.length?r.map((x,i)=>`<button role="option" data-sug="${INDICE.indexOf(x)}"${i===0?' class="sel"':''}>${ic(x.i,16)}<span>${esc(x.n)}<small>${esc(x.alvo?x.d:'Página')}</small></span></button>`).join(''):'<div class="nada">Nenhum resultado</div>';
+  busca.parentNode.appendChild(s);
+}
+function irPara(x){
+  fechaMenus();busca.value='';busca.blur();
+  navegar(x.pag);
+  if(!x.alvo)return;
+  let c=$(`.pagina [data-id="${x.alvo}"],.pagina [data-link="${x.alvo}"]`);if(!c)return;
+  const ex=c.closest('.exp');if(ex&&c.classList.contains('filho')){ex.classList.add('aberto');abertos[ex.dataset.exp]=1}
+  setTimeout(()=>{c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.remove('pisca');void c.offsetWidth;c.classList.add('pisca')},120);
+}
+busca.addEventListener('input',sugerir);
+busca.addEventListener('keydown',e=>{
+  const s=$('.sug');if(!s)return;
+  const l=[...s.querySelectorAll('[data-sug]')],i=l.findIndex(x=>x.classList.contains('sel'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!l.length)return;const n=(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l.forEach((x,j)=>x.classList.toggle('sel',j===n));l[n].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'&&l[Math.max(0,i)]){e.preventDefault();irPara(INDICE[+l[Math.max(0,i)].dataset.sug])}
+});
+
+/* ===== cliques ===== */
+document.addEventListener('click',ev=>{
+  const t=ev.target;let el;
+  if(!t.closest('.menu,.sug,.busca'))fechaMenus();
+  if(el=t.closest('[data-sug]'))return irPara(INDICE[+el.dataset.sug]);
+  if(t.closest('[data-volta]'))return voltar();
+  if(el=t.closest('[data-ir]'))return navegar(el.dataset.ir);
+  if(el=t.closest('[data-chave]')){
+    const id=el.dataset.chave,on=!ligado(id),k=LIG[id];
+    if(k)E.mod={...E.mod,[k]:on};else E.opc={...E.opc,[id]:on}; // muda na hora; o PC confirma no próximo estado
+    pintar(E);
+    postar(k?{tipo:'chave',chave:k,valor:on}:{tipo:'opc',chave:id,valor:on});
+    return;
+  }
+  if(el=t.closest('.exp-cab')){const x=el.closest('.exp');abertos[x.dataset.exp]=x.classList.toggle('aberto');return}
+  if(el=t.closest('[data-cfg-ir]'))return cfgIr(el.dataset.cfgIr);
+  if(el=t.closest('[data-menu-cel]'))return menuCel(el);
+  if(el=t.closest('[data-usar]'))return postar({tipo:'escolher-celular',id:el.dataset.usar});
+  if(t.closest('[data-conexao]'))return postar({tipo:'conexao'});
+  if(el=t.closest('[data-botao]')){
+    const k=el.dataset.botao;
+    if(k==='adicionar')abrirSub('qr');
+    else if(k==='tecla')gravar(true);
+    else if(k==='sair')confirma('Sair do Mirra?','Os apps abertos fecham e o celular desconecta até você abrir o Mirra de novo.','Sair',()=>postar({tipo:'sair'}));
+    return;
+  }
+  if(el=t.closest('[data-link]')){const k=el.dataset.link;if(LINKS[k].sub)abrirSub(k)}
+});
+
+/* ===== dica ao passar o mouse ===== */
+const dica=document.createElement('div');dica.id='dica';document.body.appendChild(dica);
+let dt;
+function semDica(){clearTimeout(dt);dica.classList.remove('vis')}
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest('[data-d]');clearTimeout(dt);
+  if(!el){dica.classList.remove('vis');return}
+  dt=setTimeout(()=>{
+    const [a,d]=el.dataset.d.split('|');
+    dica.innerHTML=`<b>${esc(a)}</b>${d?`<span>${esc(d)}</span>`:''}`;
+    const r=el.getBoundingClientRect(),x=e.clientX;dica.classList.add('vis');
+    const w=dica.offsetWidth,h=dica.offsetHeight;
+    dica.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';
+    dica.style.top=(r.bottom+8+h>innerHeight?r.top-h-8:r.bottom+8)+'px';
+  },500);
+});
+document.addEventListener('mousedown',()=>{document.body.classList.remove('tec');semDica()});
+document.addEventListener('wheel',semDica,{passive:true});
+/* gravar o atalho da Central (como o gravador do PowerToys): as teclas apertadas juntas aparecem como teclinhas;
+   ao soltar todas, a combinação CONGELA e a pessoa tira alguma (×), começa de novo ou aplica (o PC testa se está livre).
+   e.keyCode é o código virtual do Windows (VK_*), o que RegisterHotKey pede. */
+let gravando=false,grav=null; // grav={mods:{Ctrl,Alt,Shift,Win},tecla:{nome,vk}|null,presas:Set(code),parado}
+const MODS=['Ctrl','Alt','Shift','Win'],MOD_BIT={Alt:1,Ctrl:2,Shift:4,Win:8},MOD_TECLA={Control:'Ctrl',Alt:'Alt',Shift:'Shift',Meta:'Win'};
+function gravar(on){
+  gravando=on;postar({tipo:'atalho-gravando',on});
+  if(on)abrirGravador();else{grav=null;$('.dlg-fundo.grav')?.remove()}
+}
+function abrirGravador(){
+  $('.dlg-fundo')?.remove();
+  const d=document.createElement('div');d.className='dlg-fundo grav';
+  d.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="Novo atalho"><div class="dlg-c"><h2>Novo atalho</h2><p data-grav-txt></p><div class="teclas" data-teclas aria-live="polite"></div><p class="grav-av" data-grav-av></p></div><div class="dlg-r"><button class="btn pri" data-g="aplicar">Aplicar</button><button class="btn" data-g="zero">Começar de novo</button><button class="btn" data-g="cancelar">Cancelar</button></div></div>`;
+  document.body.appendChild(d);
+  d.onclick=ev=>{
+    const b=ev.target.closest('[data-g],[data-tira]');if(!b||!grav)return;
+    if(b.dataset.tira){const k=b.dataset.tira;if(k==='tecla')grav.tecla=null;else grav.mods[k]=false;semDica();return pintaGrav()}
+    const g=b.dataset.g;if(g==='cancelar')gravar(false);else if(g==='zero')zeraGrav();else aplicaGrav();
+  };
+  zeraGrav();
+}
+function zeraGrav(){grav={mods:{},tecla:null,presas:new Set(),parado:false};pintaGrav();$('[data-g="cancelar"]')?.focus()}
+const temMod=()=>MODS.some(k=>grav.mods[k]);
+const nomeGrav=()=>[...MODS.filter(k=>grav.mods[k]),grav.tecla?.nome].filter(Boolean).join('+');
+function erroGrav(){
+  if(!grav.tecla)return temMod()?'Falta uma tecla além de Ctrl, Alt, Shift ou Win':'';
+  if(!temMod()&&!/^F\d+$/.test(grav.tecla.nome))return 'Use junto com Ctrl, Alt ou Shift (ou uma tecla F sozinha)';
+  return '';
+}
+function pintaGrav(){
+  const d=$('.dlg-fundo.grav');if(!d||!grav)return;
+  txt(d.querySelector('[data-grav-txt]'),grav.parado?'Combinação congelada. Tire alguma tecla no ×, comece de novo ou aplique.':'Aperte as teclas juntas e solte. Esc cancela.');
+  const ks=[...MODS.filter(k=>grav.mods[k]).map(k=>[k,k]),...(grav.tecla?[['tecla',grav.tecla.nome]]:[])];
+  d.querySelector('[data-teclas]').innerHTML=ks.length?ks.map(([k,n],i)=>(i?'<span class="mais">+</span>':'')+
+    `<span class="kbd">${esc(n)}${grav.parado?`<button data-tira="${k}" aria-label="Tirar ${esc(n)}" data-d="Tirar ${esc(n)}">×</button>`:''}</span>`).join('')
+    :`<span class="espera">${grav.parado?'Nenhuma tecla. Comece de novo.':'Esperando as teclas…'}</span>`;
+  const er=grav.parado?erroGrav():'';txt(d.querySelector('[data-grav-av]'),er);
+  d.querySelector('[data-g="aplicar"]').disabled=!grav.parado||!!er||!grav.tecla;
+}
+function congelaGrav(){
+  grav.parado=true;grav.presas.clear();pintaGrav();
+  const ap=$('[data-g="aplicar"]');(ap&&!ap.disabled?ap:$('[data-g="zero"]'))?.focus();
+}
+function aplicaGrav(){
+  if(!grav||!grav.parado||!grav.tecla||erroGrav())return;
+  const mod=MODS.reduce((a,k)=>a|(grav.mods[k]?MOD_BIT[k]:0),0);
+  postar({tipo:'atalho-tecla',mod,vk:grav.tecla.vk,nome:nomeGrav()});
+  gravar(false);
+}
+const NOME_TECLA={Space:'Espaço',Enter:'Enter',Backspace:'Backspace',Delete:'Delete',Insert:'Insert',Home:'Home',End:'End',PageUp:'PageUp',PageDown:'PageDown',
+  ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Pause:'Pause',ScrollLock:'ScrollLock'};
+/* pontuação muda com o teclado (ABNT2, US...): usa o caractere que a tecla digita */
+const nomeTecla=(c,k)=>/^Key[A-Z]$/.test(c)?c.slice(3):/^Digit\d$/.test(c)?c.slice(5):/^Numpad/.test(c)?'Num '+c.slice(6):/^F\d+$/.test(c)?c:NOME_TECLA[c]||(k&&k.length===1?k.toUpperCase():'');
+const capturando=()=>gravando&&grav&&!grav.parado;
+// saiu da janela no meio (ex.: o Windows pegou a tecla Win): congela o que já tinha
+addEventListener('blur',()=>{if(capturando()&&(grav.tecla||temMod()))congelaGrav();else if(capturando())grav.presas.clear()});
+document.addEventListener('keydown',e=>{
+  if(!capturando())return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.key==='Escape'&&!grav.presas.size)return gravar(false);
+  grav.presas.add(e.code);
+  if(e.repeat)return;
+  const m=MOD_TECLA[e.key];
+  if(m)grav.mods[m]=true;
+  else if(e.key!=='AltGraph'){
+    const t=nomeTecla(e.code,e.key);
+    if(!t||!e.keyCode)avisa('Essa tecla não serve para atalho','aviso');else grav.tecla={nome:t,vk:e.keyCode};
+  }
+  pintaGrav();
+},true);
+document.addEventListener('keyup',e=>{
+  if(!capturando())return;
+  e.preventDefault();e.stopImmediatePropagation();
+  grav.presas.delete(e.code);
+  if(!grav.presas.size&&(grav.tecla||temMod()))congelaGrav(); // soltou tudo: congela
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab')document.body.classList.add('tec');
+  if(e.key==='Escape'){
+    const d=$('.dlg-fundo');
+    if(d){if(d.classList.contains('grav'))return gravar(false);return d.remove()}
+    if($('.menu,.sug')){fechaMenus();if(busca.value){busca.value=''}return}
+    if(!voltar())postar({tipo:'esconder'});
+  }
+  if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();voltar()}
+  if(e.key==='Enter'&&e.target.matches('.campo')){e.preventDefault();($('.pagina [data-cfg-ir="parear"]')||$('.pagina [data-cfg-ir="endereco"]'))?.click()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card.clic,.exp-cab')){e.preventDefault();e.target.click()}
+});
+
+if(wv){wv.addEventListener('message',e=>{const m=e.data||{};
+  if(m.tipo==='estado')pintar(m);
+  else if(m.tipo==='aviso')avisa(m.texto,m.icone);
+  else if(m.tipo==='qr'){const c=$('[data-qr-cod]');if(c)c.innerHTML=`<img alt="QR code para parear o celular" src="${m.png}">`}
+  else if(m.tipo==='tecla-res')avisa(m.ok?`Atalho agora é ${m.nome}`:`${m.nome} já é usado pelo sistema ou por outro programa. Escolha outra.`,m.ok?'check':'aviso');
+  else if(m.tipo==='endereco-res')resposta('endereco',m.ok,m.msg);
+  else if(m.tipo==='parear-res')resposta('motor',m.ok,m.msg);
+  else if(m.tipo==='pedir-pareamento'){if(sub!=='motor')abrirSub('motor');else resposta('motor',false,'');info('erro','Não ativou sem código. Faça o pareamento abaixo.')}
+  else if(m.tipo==='pareado'){if(sub==='qr'){voltar();avisa(m.texto||'Celular pareado')}}
+})}
+navegar('celulares','');
+requestAnimationFrame(()=>{marcarNav();requestAnimationFrame(()=>$('.ind').classList.remove('sem'))});
+postar({tipo:'pronto'});
+</script>
+<script src="notas.js"></script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+/* Central no visual do Windows 11 (Fluent). Valores tirados do WinUI 3 (microsoft-ui-xaml, Common_themeresources_any.xaml,
+   ToggleSwitch/Slider_themeresources.xaml, CornerRadius_themeresources.xaml) e do painel de Configurações rápidas
+   (360 px, botões 96x48 com nome embaixo, deslizador de 4 px com polegar de 18). Carregado por último: só sobrepõe. */
+:root{
+  color-scheme:dark;
+  --base:#202020;--superficie:#242424;--rodape:#1C1C1C;--tile:#313131;
+  --t1:#FFFFFF;--t2:rgba(255,255,255,.773);--t3:rgba(255,255,255,.529);--t4:rgba(255,255,255,.365);
+  --ctl:rgba(255,255,255,.059);--ctl-h:rgba(255,255,255,.082);--ctl-p:rgba(255,255,255,.031);
+  --ctl-borda:rgba(255,255,255,.071);--ctl-borda-b:rgba(255,255,255,.094);
+  --sutil-h:rgba(255,255,255,.059);--sutil-p:rgba(255,255,255,.039);
+  --cartao:rgba(255,255,255,.051);--cartao-borda:rgba(0,0,0,.098);
+  --forte:rgba(255,255,255,.545);--divisor:rgba(255,255,255,.082);
+  --polegar:#454545;
+  --ac:#60CDFF;--ac-texto:#99EBFF;--sobre-ac:#000000;
+  --ok:#6CCB5F;--atencao:#FCE100;--critico:#FF99A4;
+  --foco:#FFFFFF;
+  /* nomes antigos, para as regras de comum.css/estilo.css seguirem o tema */
+  --fundo:var(--base);--camada1:var(--superficie);--camada2:var(--ctl);--camada3:var(--ctl-h);
+  --borda:var(--ctl-borda);--borda2:var(--ctl-borda-b);
+  --acento:var(--ac);--acento-t:var(--sobre-ac);--acento-f:color-mix(in srgb,var(--ac) 16%,transparent);
+  --verde:var(--ok);--amarelo:var(--atencao);--vermelho:var(--critico);
+}
+:root[data-tema=claro]{
+  color-scheme:light;
+  --base:#F3F3F3;--superficie:#F9F9F9;--rodape:#EEEEEE;--tile:#FFFFFF;
+  --t1:rgba(0,0,0,.894);--t2:rgba(0,0,0,.62);--t3:rgba(0,0,0,.447);--t4:rgba(0,0,0,.361);
+  --ctl:rgba(255,255,255,.70);--ctl-h:rgba(249,249,249,.50);--ctl-p:rgba(249,249,249,.30);
+  --ctl-borda:rgba(0,0,0,.059);--ctl-borda-b:rgba(0,0,0,.161);
+  --sutil-h:rgba(0,0,0,.035);--sutil-p:rgba(0,0,0,.024);
+  --cartao:rgba(255,255,255,.70);--cartao-borda:rgba(0,0,0,.059);
+  --forte:rgba(0,0,0,.447);--divisor:rgba(0,0,0,.059);
+  --polegar:#FFFFFF;
+  --ac:#005FB8;--ac-texto:#003E92;--sobre-ac:#FFFFFF;
+  --ok:#0F7B0F;--atencao:#9D5D00;--critico:#C42B1C;
+  --foco:rgba(0,0,0,.894);
+}
+
+/* ===== acrílico (o PC liga só quando o Windows aplicou o fundo; senão fica tudo sólido) =====
+   camadas translúcidas como as Configurações rápidas: fundo vazio, rodapé e botões levemente marcados */
+:root.acrilico{--base:transparent;--superficie:transparent;--rodape:rgba(0,0,0,.16);--tile:rgba(255,255,255,.075)}
+:root.acrilico[data-tema=claro]{--rodape:rgba(255,255,255,.35);--tile:rgba(255,255,255,.62)}
+:root.acrilico .painel{box-shadow:none}
+/* acrílico: tudo que abre POR CIMA ganha cor fixa sólida (senão os botões de trás aparecem através) */
+:root.acrilico .sub,:root.acrilico .cortina,:root.acrilico .menu-ctx,:root.acrilico .guarda{background:#2B2B2B;backdrop-filter:none}
+:root.acrilico[data-tema=claro] .sub,:root.acrilico[data-tema=claro] .cortina,:root.acrilico[data-tema=claro] .menu-ctx,:root.acrilico[data-tema=claro] .guarda{background:#EEEEEE}
+
+/* ===== base ===== */
+html,body{background:var(--superficie)}
+body{font:400 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t1)}
+body.tec :focus-visible{outline:2px solid var(--foco);outline-offset:1px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--t4);border-radius:3px;border:1px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--t3);background-clip:padding-box}
+.g{width:var(--s,auto);height:var(--s,auto);font-size:var(--s,16px);display:inline-grid;place-items:center;flex:none;font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-style:normal;font-weight:400;line-height:1;speak:never;-webkit-font-smoothing:antialiased}
+.painel{background:var(--superficie)}
+
+/* ===== barra de baixo, como a das Configurações rápidas (48 px, fundo mais escuro, borda em cima:
+   bateria + % à esquerda, engrenagem à direita; win11React sidepane.scss .bottomBar) ===== */
+.cab-c{order:99;height:48px;gap:4px;padding:0 8px 0 8px;background:var(--rodape);border-top:1px solid var(--divisor)}
+.cab-c .bat{order:0;width:auto;height:auto;border:0;background:none;color:var(--t1);display:contents}
+.cab-c .bat .g{font-size:16px;width:16px;height:16px}
+.cab-c .bat .g.ok{color:var(--ok)}.cab-c .bat .g.critico{color:var(--critico)}.cab-c .bat .g.atencao{color:var(--atencao)}
+.cab-c .bat svg.batn{width:28px;height:13px;flex:none;display:block}
+.cab-c .bat svg.batn.carr{width:35px}
+.cab-c .bat img.bat-cel{display:block;flex:none;width:auto;height:18px}
+/* Samsung: piscar por calor (SamsungBatteryMeterDrawable: 1 s aceso, 1 s apagado) e selo de carregando (SamsungBatteryStatusChip) */
+.cab-c .bat img.bat-cel.pisca{animation:batPisca 2s steps(1,end) infinite}
+@keyframes batPisca{50%{visibility:hidden}}
+.cab-c .nm{position:relative}
+.chip-sam{position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 50%}
+.chip-sam>.fundo{position:absolute;inset:0;border-radius:999px;overflow:hidden;transform-origin:0 50%}
+.chip-sam>.fundo>canvas{position:absolute;left:0;top:0;height:100%}
+.chip-sam>img{position:absolute;left:0;top:0;width:100%;height:100%}
+.batn .bn-fundo{fill:currentColor;opacity:.32}
+.batn .bn-ponta{fill:currentColor;opacity:.4}
+.batn .bn-f,.batn .bn-raio,.batn .bn-t1{fill:currentColor}
+.batn.ok .bn-f,.batn.ok .bn-raio{fill:var(--ok)}.batn.critico .bn-f{fill:var(--critico)}.batn.atencao .bn-f{fill:var(--atencao)}
+.batn .bn-t2{fill:var(--rodape)}
+.batn text{font:700 10px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.cab-c .nm span:empty{display:none}
+.cab-c .nm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:4px;transition:background .083s}
+.cab-c .nm:hover{background:var(--sutil-h)}
+.cab-c .nm:active{background:var(--sutil-p)}
+.cab-c .nm b{order:2;font:400 12px/16px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t2);flex:1;min-width:0;text-align:left}
+.cab-c .nm span{order:1;font-size:12px;line-height:16px;color:var(--t1);flex:none}
+.cab-c .nm span em{color:var(--ok)}
+.cab-c .nm span em.baixa{color:var(--critico)}
+
+/* botão sutil (SubtleButton: transparente, 4 px de canto) */
+.ibtn{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;color:var(--t1);background:transparent;transition:background .083s}
+.ibtn:hover{background:var(--sutil-h)}
+.ibtn:active{background:var(--sutil-p);color:var(--t2)}
+.ibtn .g{font-size:16px}
+
+/* ===== sem abas: tudo numa tela, como as Configurações rápidas do Windows 11 (2026). Mirra e Apps são subpáginas
+   abertas por botões com ">" e fechadas pela seta de voltar (Thurrott, Windows 11 Field Guide: Quick Settings, 06/2026) ===== */
+.b-tabs{display:none}
+.b-pg{padding:0 0 4px}
+.b-pg+.b-pg{padding:0 20px 16px}
+.b-chips{display:none}  /* as informações do celular estão na dica da barra de baixo */
+
+/* subpágina: seta de voltar + título (como a lista de Wi-Fi do painel do Windows) */
+.qs-cab{display:flex;align-items:center;gap:8px;height:52px;margin:0 -20px 4px;padding:0 16px 0 12px;border-bottom:1px solid var(--divisor);font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;position:sticky;top:0;z-index:2;background:var(--superficie)}
+
+/* páginas de botões 3x3 que rolam, com os pontos à direita */
+.qs-tl{position:relative;padding:20px 0 0 20px;padding-right:32px}
+.qs-pags{height:264px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.qs-pags::-webkit-scrollbar{display:none}
+.qs-pag{height:264px;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,88px);column-gap:12px;align-content:start}
+.qs-pts{position:absolute;right:10px;top:20px;height:236px;width:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.qs-pt{width:12px;height:12px;display:grid;place-items:center;border-radius:6px;padding:0}
+.qs-pt:after{content:"";width:4px;height:4px;border-radius:2px;background:var(--t3);transition:height .167s,background .083s}
+.qs-pt.on:after{height:12px;background:var(--t2)}
+.qs-pt:hover:after{background:var(--t1)}
+/* editando: tudo numa grade só, sem páginas */
+/* 12/12 t: editando continua em páginas de 9 que mudam inteiras (não rola por fileira) */
+.qs-tl.edit .qs-pag .tl{cursor:grab;touch-action:none;user-select:none}
+/* arrastando: a cópia flutua por cima (maior e com sombra); no lugar fica a vaga tracejada */
+.tl-voa{position:fixed;left:0;top:0;z-index:90;pointer-events:none;will-change:transform}
+.tl-voa>.tl{transform:scale(1.08);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.tl-voa>.tl .tl-ic{background:color-mix(in srgb,var(--tile) 88%,var(--t1))}
+.tl-voa>.tl.on .tl-ic{background:var(--ac)}
+.qs-tl.edit .qs-pag .tl.vaga>*{visibility:hidden}
+.qs-tl.edit .qs-pag .tl.vaga:before{content:"";position:absolute;left:0;right:0;top:0;height:48px;border:1px dashed var(--t2);border-radius:4px}
+body.arrastando,body.arrastando *{cursor:grabbing!important;user-select:none}
+
+/* deslizadores numa faixa própria, separada por linha (como no painel do Windows) */
+.b-sl{margin:0!important;padding:8px 16px 12px 12px;border-top:1px solid var(--divisor);gap:0!important}
+#players:empty{display:none}
+#players{padding:12px 12px 0}
+#players .pl+.pl{margin-top:8px}
+
+/* ações do celular: ícones na barra de baixo (SubtleButton 32x32) */
+.cab-c .b-acoes{display:flex;gap:0;margin:0}
+.cab-c .b-acoes .ac{width:32px;height:32px;padding:0;background:transparent;border:0;color:var(--t1);justify-content:center}
+.cab-c .b-acoes .ac:hover{background:var(--sutil-h)}
+.cab-c .b-acoes .ac:active{background:var(--sutil-p);color:var(--t2)}
+.cab-c .b-acoes .ac.on{background:transparent;color:var(--ac-texto)}
+.cab-c .b-acoes .ac-n{display:none}
+.cab-c .b-acoes .ac .g{font-size:16px}
+
+/* ===== botões rápidos (Configurações rápidas: 3 colunas, botão 48 de altura com o nome embaixo) ===== */
+.b-tiles{grid-template-columns:repeat(3,1fr);gap:4px 8px;justify-items:stretch}
+.tl.q{width:100%;gap:0;border-radius:4px}
+.tl.q:active{transform:none}
+.tl.q .tl-ic{width:100%;height:48px;border-radius:4px;background:var(--tile);border:1px solid var(--ctl-borda);border-bottom-color:var(--ctl-borda-b);color:var(--t1);transition:background .083s,border-color .083s,color .083s}
+.tl.q .tl-ic .g{font-size:16px}
+.tl.q:hover .tl-ic{background:color-mix(in srgb,var(--tile) 92%,var(--t1));border-color:var(--ctl-borda);border-bottom-color:var(--ctl-borda-b)}
+.tl.q:active .tl-ic{background:color-mix(in srgb,var(--tile) 96%,var(--t1));color:var(--t2)}
+.tl.q.on .tl-ic{background:var(--ac);color:var(--sobre-ac);border-color:rgba(255,255,255,.08);border-bottom-color:rgba(0,0,0,.4)}
+.tl.q.on:hover .tl-ic{background:color-mix(in srgb,var(--ac) 90%,transparent)}
+.tl.q.on:active .tl-ic{background:color-mix(in srgb,var(--ac) 80%,transparent);color:color-mix(in srgb,var(--sobre-ac) 50%,transparent)}
+.tl.q .tl-n{max-width:100%;margin:8px 0 12px;font-size:12px;line-height:16px;font-weight:400;color:var(--t1)}
+.tl.q .tl-s{display:none}
+/* botão que abre subpágina: ícone e ">" juntos, sem divisão */
+.tl.q.nav .tl-ic{display:flex;align-items:center;justify-content:center;gap:6px}
+.tl.q.nav .tl-ic .g+.g{font-size:10px;width:10px;color:var(--t2)}
+/* botão dividido (Wi-Fi, Bluetooth): a seta é a parte da direita do mesmo botão */
+.tl.q .tl-ic{padding-right:0}
+.tl.q:has(.seta) .tl-ic{justify-content:start;padding-left:calc((100% - 36px) / 2 - 8px)}
+.tl.q .seta{top:0;left:auto;right:0;width:36px;height:48px;border-radius:0 4px 4px 0;background:transparent;border:0;border-left:1px solid var(--ctl-borda-b);color:inherit;opacity:1}
+.tl.q .seta .g{font-size:12px}
+.tl.q .seta:hover{background:var(--sutil-h);transform:none}
+.tl.q.on .seta{color:var(--sobre-ac);border-left-color:color-mix(in srgb,var(--sobre-ac) 25%,transparent)}
+.tl.q.on .seta:hover{background:color-mix(in srgb,var(--sobre-ac) 10%,transparent)}
+
+/* ===== deslizadores (Slider do WinUI: trilho 4, polegar 18 com miolo 12 na cor de destaque) ===== */
+.b-sl{gap:4px;margin-top:8px}
+.sl.grosso{height:40px;padding:0;gap:8px;background:transparent;border:0;border-radius:0;overflow:visible;color:var(--t1)}
+.sl.grosso:hover{border:0}
+.sl.grosso .sl-i{width:40px;height:40px;border-radius:4px;transition:background .083s}
+.sl.grosso:hover .sl-i{background:var(--sutil-h)}
+.sl.grosso .sl-i .g{font-size:16px}
+.sl.grosso .sl-tr{position:relative;inset:auto;height:40px;margin-right:12px}
+.sl.grosso .sl-tr:before{display:block;height:4px;border-radius:2px;background:var(--forte)}
+.sl.grosso .sl-f{top:auto;bottom:auto;height:4px!important;border-radius:2px;background:var(--ac)}
+.sl.grosso:hover .sl-f{background:var(--ac)}
+.sl.grosso .sl-b{display:block;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--polegar);box-shadow:0 0 0 1px var(--ctl-borda-b);transform:none}
+.sl.grosso .sl-b:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ac);transition:inset .083s}
+.sl.grosso:hover .sl-b,.sl.grosso.arr .sl-b{transform:none}
+.sl.grosso:hover .sl-b:after{inset:2px}
+.sl.grosso.arr .sl-b:after{inset:4px}
+.sl.grosso:hover .sl-tr:before,.sl.grosso:hover .sl-f,.sl.grosso.arr .sl-tr:before,.sl.grosso.arr .sl-f{height:4px!important}
+.sl.grosso .sl-v{display:none}
+
+/* ===== ações (Button padrão: 32 de altura, ícone 16 + texto 14) ===== */
+.b-acoes{gap:4px;margin-top:12px}
+.ac,.b-acoes .ac{height:32px;padding:0 6px;gap:6px;flex-direction:row;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--ctl-borda-b);font-size:12px;line-height:16px;color:var(--t1)}
+.ac .g{font-size:16px}
+.ac:hover{background:var(--ctl-h);border-color:var(--ctl-borda);border-bottom-color:var(--ctl-borda-b);color:var(--t1)}
+.ac:active{background:var(--ctl-p);color:var(--t2);transform:none}
+.ac.on{background:var(--ac);color:var(--sobre-ac);border-color:transparent}
+.ac.on .g{animation:toque .9s ease-in-out infinite}
+.ac.ok .g{color:var(--ok)}
+
+/* ===== listas com chave (SettingsCard: cartão 4 px, ícone 20, título 14, descrição 12, chave 40x20) ===== */
+.sec2{font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t1);padding:16px 2px 6px;gap:8px}
+.sec2 .ic,.sec2 .g{color:var(--t2)}
+.sec2 .g,.sec2 .ic{display:none}  /* títulos de seção sem ícone, como nas Configurações do Windows */
+.b-pg .sec2:first-child{padding-top:4px}
+.grupo-l{background:transparent;border:0;border-radius:0;overflow:visible;display:flex;flex-direction:column;gap:2px}
+.linha.lc{min-height:60px;padding:10px 16px;border-radius:4px;background:var(--cartao);border:1px solid var(--cartao-borda);border-bottom:1px solid var(--cartao-borda)}
+.linha.lc:hover{background:var(--ctl-h)}
+.linha.lc:active{background:var(--ctl-p)}
+.linha.lc .ic-l{margin-right:16px;color:var(--t1)}
+.linha.lc .ic-l.g{font-size:20px;width:20px}
+.linha.lc.on .ic-l{color:var(--t1)}
+.linha.lc .tit-l{font-size:14px;line-height:20px;color:var(--t1)}
+.linha.lc .sub-l{font-size:12px;line-height:16px;color:var(--t2)}
+/* página Mirra (ajustes juntos): filhas recuadas, "Em breve", linhas que abrem algo (seta), Sair em vermelho */
+.linha.lc{justify-content:space-between}
+.linha.lc.filha{margin-left:28px}
+.linha.lc.breve{cursor:default}
+.linha.lc.breve:hover,.linha.lc.breve:active{background:var(--cartao)}
+.linha.lc.breve .esq{opacity:.55}
+.breve-t{flex:none;margin-left:12px;font-size:12px;line-height:16px;color:var(--t2)}
+.seta-l{flex:none;margin-left:12px;color:var(--t2);display:flex}
+.linha.lc.sair-l .tit-l,.linha.lc.sair-l .ic-l{color:var(--critico)}
+.cortina .btn.sutil{background:transparent;border-color:transparent;color:var(--ac-texto,var(--t1))}
+.cortina .btn.sutil:hover{background:var(--sutil-h)}
+.painel.em-ajustes .cortina{opacity:0;pointer-events:none}
+/* formulário das subpáginas (Endereço, Motor): caixa de texto do WinUI (32 px, cantos 4, linha de baixo acesa no foco) */
+.form{padding:12px 16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.form p,.form ol{font-size:14px;line-height:20px;color:var(--t2);margin:0}
+.form ol{padding-left:20px;color:var(--t1)}
+.form-b{display:flex;gap:8px}
+.form-b .btn{min-width:0;flex:1}
+.form-msg:empty{display:none}
+.form-msg{font-size:12px!important;color:var(--atencao)!important}
+.campo{height:32px;padding:0 10px;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--forte);color:var(--t1);font:400 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif;outline:0;user-select:text;-webkit-user-select:text}
+.campo:hover{background:var(--ctl-h)}
+.campo:focus{background:var(--base);border-bottom:2px solid var(--ac);padding-bottom:0}
+.campo::placeholder{color:var(--t2)}
+.chave,.linha .chave{width:40px;height:20px;border-radius:10px;background:var(--ctl-p);box-shadow:inset 0 0 0 1px var(--forte);position:relative;flex:none;margin-left:12px;transition:background .083s}
+.chave:after,.linha .chave:after{content:"";position:absolute;top:4px;left:4px;width:12px;height:12px;border-radius:50%;background:var(--t2);transform:none;transition:transform .167s cubic-bezier(.55,.55,0,1),width .083s,height .083s,top .083s,background .083s}
+.linha.lc:hover .chave:after,.sub-cab .chave:hover:after{width:14px;height:14px;top:3px}
+.chave.on,.linha .chave.on{background:var(--ac);box-shadow:none}
+.chave.on:after,.linha .chave.on:after{background:var(--sobre-ac);transform:translateX(20px)}
+.linha.lc:hover .chave.on:after,.sub-cab .chave.on:hover:after{transform:translateX(18px)}
+
+/* ===== player (controle de mídia das Configurações rápidas) ===== */
+.pl{border-radius:8px;background:var(--cartao);border:1px solid var(--cartao-borda)}
+.pl:hover{border-color:var(--cartao-borda)}
+.pl .fundo{opacity:.22}
+.pl .vel{background:linear-gradient(180deg,color-mix(in srgb,var(--superficie) 35%,transparent),color-mix(in srgb,var(--superficie) 80%,transparent))}
+.pl .capa{width:56px;height:56px;border-radius:4px;box-shadow:none}
+.pl .app{font-size:12px;line-height:16px;color:var(--t2)}
+.pl .ti{font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif}
+.pl .ar{font-size:12px;line-height:16px;color:var(--t2)}
+.pl .fechar{width:32px;height:32px;top:4px;right:4px;border-radius:4px;color:var(--t2);transition:background .083s}
+.pl .fechar:hover{background:var(--sutil-h);color:var(--t1);filter:none}
+.pl .fechar .g{font-size:12px}
+.pl .tempo{font-size:12px;color:var(--t2)}
+.pl .tr .f{height:4px;background:var(--forte)}
+.pl .tr:hover .f{height:4px}
+.pl .tr .c{background:var(--ac)}
+.pl .ctl{gap:4px;margin-top:4px}
+.pl .bt,.pl .bt.pp{width:40px;height:40px;border-radius:4px;background:transparent;color:var(--t1);transition:background .083s}
+.pl .bt:hover,.pl .bt.pp:hover{background:var(--sutil-h)}
+.pl .bt:active{background:var(--sutil-p);transform:none}
+.pl .bt .g{font-size:16px}
+.pl .bt.pp .g{font-size:20px}
+
+/* ===== apps ===== */
+.app-pil,.app-pil.aberto{height:36px;padding:0 4px 0 6px;border-radius:4px;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--ctl-borda-b)}
+.app-pil:hover{background:var(--ctl-h);border-color:var(--ctl-borda);transform:none}
+.app-pil:active{background:var(--ctl-p);transform:none}
+.rec{height:40px;border-radius:4px;padding:0 8px;transition:background .083s}
+.rec:hover{background:var(--sutil-h)}
+.rec .t{font-weight:400}
+.rec .q{font-size:12px;color:var(--t2)}
+.pil-x{width:24px;height:24px;border-radius:4px;color:var(--t2)}
+.pil-x:hover{background:var(--sutil-h);color:var(--t1);filter:none}
+.vazio{font-size:12px;color:var(--t2)}
+.solta{border-radius:8px;border:1px dashed var(--forte);padding:12px 16px}
+.solta:hover,.solta.sobre{border-color:var(--ac);background:var(--sutil-h)}
+.solta b{font-size:14px;line-height:20px}
+.solta span{font-size:12px;color:var(--t2)}
+.solta .g{font-size:20px}
+
+/* ===== sub-listas (Wi-Fi, Bluetooth, celulares, QR) ===== */
+.sub{background:var(--superficie)}
+.sub-cab{padding:12px 12px 8px 8px;border-bottom:1px solid var(--divisor);gap:4px}
+.sub-cab .sub-t{font:600 14px/20px "Segoe UI Variable Text","Segoe UI",sans-serif}
+.sub-lista{padding:8px}
+.item-l{height:48px;border-radius:4px;gap:12px;transition:background .083s}
+.item-l:hover{background:var(--sutil-h)}
+.item-l:active{background:var(--sutil-p)}
+.item-l .ii{width:24px;height:24px;background:transparent;color:var(--t1)}
+.item-l .ii .g{font-size:16px}
+.item-l.on .ii{background:transparent;color:var(--ac-texto)}
+.item-l .it b{font-weight:400;font-size:14px;line-height:20px}
+.item-l .it span{font-size:12px;line-height:16px;color:var(--t2)}
+.item-l.on .it span{color:var(--t2)}
+.item-l.on .it b{font-weight:600}
+.sub-msg{font-size:14px;color:var(--t2)}
+.sub-rod{font-size:12px;color:var(--t2);border-top:1px solid var(--divisor)}
+.qr .cod{border-radius:8px;border:1px solid var(--cartao-borda)}
+.qr ol{font-size:14px;line-height:20px;color:var(--t2)}
+
+/* ===== botões de texto (Button / AccentButton: 32 de altura, 4 px) ===== */
+.btn{height:32px;padding:0 12px;min-width:120px;border-radius:4px;font-size:14px;line-height:20px;font-weight:400;background:var(--ctl);border:1px solid var(--ctl-borda);border-bottom-color:var(--ctl-borda-b);color:var(--t1);transition:background .083s}
+.btn:hover{background:var(--ctl-h)}
+.btn:active{background:var(--ctl-p);color:var(--t2)}
+.btn.pri{background:var(--ac);color:var(--sobre-ac);border-color:rgba(255,255,255,.08);border-bottom-color:rgba(0,0,0,.4)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ac) 90%,transparent)}
+.btn.pri:active{background:color-mix(in srgb,var(--ac) 80%,transparent)}
+.btn.perigo{background:var(--critico);color:var(--sobre-ac)}
+
+/* ===== celular desconectado ===== */
+.cortina{background:color-mix(in srgb,var(--superficie) 88%,transparent);backdrop-filter:blur(12px);gap:8px}
+.cortina .big{width:64px;height:64px;border-radius:8px;background:var(--cartao);border:1px solid var(--cartao-borda);color:var(--t2);margin-bottom:8px}
+.cortina .big .g{font-size:32px}
+.cortina b{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif}
+.cortina p{font-size:14px;line-height:20px;color:var(--t2);max-width:300px;margin-bottom:8px}
+.cortina .btn{min-width:200px}
+.cortina .btn+.btn{margin-top:0}
+
+/* ===== confirmação (ContentDialog: canto 8, título 20, botões à direita) ===== */
+.guarda-v{background:rgba(0,0,0,.3)}
+:root[data-tema=claro] .guarda-v{background:rgba(0,0,0,.3)}
+.guarda{left:12px;right:12px;border-radius:8px;background:var(--base);border:1px solid var(--ctl-borda);padding:24px;box-shadow:0 32px 64px rgba(0,0,0,.37),0 2px 21px rgba(0,0,0,.37)}
+.guarda h4{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;margin-bottom:12px}
+.guarda h4 .g{font-size:20px;color:var(--atencao)}
+.guarda p{font-size:14px;line-height:20px;color:var(--t1)}
+.guarda .bs{margin-top:24px}
+.guarda .btn{min-width:0;flex:1}
+
+/* ===== aviso rápido e dica (ToolTip: 12 px, canto 4) ===== */
+.avisinho{border-radius:8px;background:var(--base);border:1px solid var(--ctl-borda);font-size:14px;line-height:20px;padding:10px 14px;box-shadow:0 8px 16px rgba(0,0,0,.26)}
+.avisinho .g{font-size:16px;color:var(--ok)}
+#dica{background:var(--superficie)!important;border:1px solid var(--ctl-borda)!important;border-radius:4px!important;color:var(--t1)!important;font-size:12px!important;line-height:16px!important;box-shadow:0 4px 8px rgba(0,0,0,.26)!important}
+/* acrílico: --superficie fica transparente; a dica precisa de fundo sólido (mesmo dos menus) */
+:root.acrilico #dica{background:#2B2B2B!important}
+:root.acrilico[data-tema=claro] #dica{background:#EEEEEE!important}
+
+/* anel de espera (ProgressRing) */
+.gira .ic{color:var(--ac)}
+
+/* ===== detalhes finos (12/12): hover entra rápido e sai suave; apertar afunda um pouco; balão com o valor no deslizador;
+   seta do mouse padrão (no Windows a mãozinha é só de link); nada se mexe se o Windows pede menos animação ===== */
+.painel,.painel *{cursor:default}
+.painel{user-select:none;-webkit-user-select:none}
+.painel input,.painel textarea{user-select:text;cursor:text}
+.b-pg{overscroll-behavior:contain}
+.tl.q .tl-ic{transition:background .25s ease,border-color .25s ease,color .167s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+.tl.q:hover .tl-ic{transition-duration:.083s,.083s,.167s,.16s}
+.tl.q:active .tl-ic{transform:scale(.97);transition-duration:.083s,.083s,.083s,.1s}
+.tl.q.on .tl-ic{transition-duration:.167s,.167s,.167s,.16s}
+.ibtn,.cab-c .b-acoes .ac,.cab-c .nm,.pl .bt,.item-l,.rec,.linha.lc{transition:background .25s ease,color .167s ease,transform .16s cubic-bezier(.23,1,.32,1)}
+.ibtn:hover,.cab-c .b-acoes .ac:hover,.cab-c .nm:hover,.pl .bt:hover,.item-l:hover,.rec:hover,.linha.lc:hover{transition-duration:.083s,.083s,.16s}
+.ibtn:active,.cab-c .b-acoes .ac:active,.pl .bt:active,.pl .bt.pp:active{transform:scale(.94)}
+.qs-pt:after{transition:height .25s cubic-bezier(0,0,0,1),background .167s ease}
+.sl.grosso.roda .sl-b:after{inset:4px}
+.sl.grosso .sl-b:before{content:attr(data-v);position:absolute;left:50%;bottom:26px;min-width:32px;padding:4px 8px;border-radius:4px;background:var(--base);border:1px solid var(--ctl-borda);box-shadow:0 4px 8px rgba(0,0,0,.26);font-size:12px;line-height:16px;text-align:center;color:var(--t1);font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transform:translate(-50%,4px);transition:opacity .1s ease-out,transform .1s ease-out}
+.sl.grosso.arr .sl-b:before,.sl.grosso.roda .sl-b:before{opacity:1;transform:translate(-50%,0);transition-duration:.083s}
+.cab-c .nm,.tl-n{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}
+  .tl.q:active .tl-ic,.ibtn:active,.cab-c .b-acoes .ac:active,.pl .bt:active{transform:none}
+}
+/* foco do teclado nos botões rápidos: anel por dentro (por fora a rolagem das páginas cortava), branco + preto como o do Windows */
+body.tec .tl.q:focus-visible{outline:none}
+body.tec .tl.q:focus-visible .tl-ic{box-shadow:inset 0 0 0 2px var(--foco),inset 0 0 0 3px var(--base)}
+
+/* botão indisponível (ex.: dados móveis e ponto de acesso com o modo avião, como no celular):
+   cores "Disabled" do Fluent, sem hover nem afundar */
+.tl.q.indisp .tl-ic,.tl.q.indisp:hover .tl-ic,.tl.q.indisp:active .tl-ic{background:var(--tile);color:var(--t1);opacity:.4;transform:none}
+.tl.q.indisp .tl-n{opacity:.5}
+
+/* 12/12 m: clique direito nos botões (menu de contexto do Fluent: 4 px de borda, itens de 32 px, sombra 8/16) */
+.menu-ctx{position:fixed;z-index:60;min-width:200px;max-width:300px;padding:4px 0;border-radius:8px;background:var(--superficie);border:1px solid var(--ctl-borda);box-shadow:0 8px 16px rgba(0,0,0,.26);animation:menuAbre .2s cubic-bezier(0,0,0,1)}
+@keyframes menuAbre{from{opacity:0;transform:translateY(-6px)}}
+.menu-ctx button{display:flex;align-items:center;gap:8px;width:calc(100% - 8px);height:32px;margin:0 4px;padding:0 12px 0 8px;border-radius:4px;font-size:14px;color:var(--t1);text-align:left;white-space:nowrap}
+.menu-ctx button:hover:not([disabled]),.menu-ctx button:focus-visible{background:var(--sutil-h)}
+.menu-ctx button:active:not([disabled]){background:var(--sutil-p)}
+.menu-ctx button[disabled]{color:var(--t4)}
+.menu-ctx .mk{width:16px;display:grid;place-items:center;color:var(--ac)}
+.menu-ctx hr{border:0;border-top:1px solid var(--divisor);margin:4px 0}
+/* Wi-Fi: força do sinal e senha de rede nova */
+.ii.wf1{opacity:.45}.ii.wf2{opacity:.65}.ii.wf3{opacity:.85}
+.wf-senha{display:flex;flex-direction:column;gap:8px;margin:0 4px 6px;padding:10px 12px 12px;border-radius:4px;background:var(--cartao);border:1px solid var(--cartao-borda)}
+.wf-senha label{font-size:12px;color:var(--t2)}
+.wf-senha .campo{width:100%}
+.wf-bt{display:flex;gap:8px}.wf-bt .btn{min-width:0;flex:1}
+
+/* Wi-Fi: rede salva fora do alcance (só com "Mostrar redes salvas") */
+.item-l.fora{opacity:.55}
+
+/* puxar para atualizar (Wi-Fi/Bluetooth), círculo como o do Android */
+.puxa{position:absolute;left:50%;z-index:5;width:36px;height:36px;margin-top:8px;border-radius:50%;display:grid;place-items:center;
+  background:var(--superficie);box-shadow:0 2px 6px rgba(0,0,0,.28);color:var(--t2);pointer-events:none;transition:opacity .15s}
+.puxa.pronto,.puxa.vai{color:var(--ac)}
+.puxa.vai{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.puxa.vai .ic{animation:giro .8s linear infinite}
+.puxa.sai{transition:transform .2s ease-in,opacity .2s ease-in;opacity:0!important}
+.sub-lista{user-select:none;touch-action:pan-y}
+
+/* ===== 12/12 s: tudo mais suave e harmônico: cantos mais redondos, transições mais longas (Fluent: entra com
+   cubic-bezier(0,0,0,1)), aperto com leve encolhida e brilho neon bem fraco em tudo que tem cor ===== */
+:root{--suave:cubic-bezier(.2,.8,.2,1);--neon:color-mix(in srgb,var(--ac) 40%,transparent);--neon-f:color-mix(in srgb,var(--ac) 20%,transparent)}
+:root[data-tema=claro]{--neon:color-mix(in srgb,var(--ac) 24%,transparent);--neon-f:color-mix(in srgb,var(--ac) 12%,transparent)}
+/* folga dos lados para o brilho dos botões não ser cortado pela página que rola */
+.qs-pags{margin:0 -12px;padding:0 12px}
+.qs-pags.flip{overflow:hidden!important}
+.sub-lista{position:relative}
+/* cantos */
+.tl.q,.tl.q .tl-ic{border-radius:8px}
+.tl.q .seta{border-radius:0 8px 8px 0}
+.ibtn,.cab-c .nm,.cab-c .b-acoes .ac,.ac,.btn,.item-l,.rec,.linha.lc,.pl .bt,.pl .fechar,.sl.grosso .sl-i,.campo,.menu-ctx button,.wf-senha{border-radius:6px}
+.menu-ctx,.avisinho,.pl{border-radius:10px}
+/* transições */
+.tl.q .tl-ic,.tl.q:hover .tl-ic,.tl.q.on .tl-ic{transition:background .3s var(--suave),border-color .3s var(--suave),color .25s ease,box-shadow .4s var(--suave),transform .28s var(--suave)}
+.tl.q:active .tl-ic{transform:scale(.95);transition-duration:.12s,.12s,.12s,.2s,.12s}
+.tl.q .seta{transition:background .25s var(--suave)}
+.ibtn,.cab-c .b-acoes .ac,.cab-c .nm,.pl .bt,.item-l,.rec,.linha.lc,.btn,.ac,.menu-ctx button,.campo,
+.ibtn:hover,.cab-c .b-acoes .ac:hover,.cab-c .nm:hover,.pl .bt:hover,.item-l:hover,.rec:hover,.linha.lc:hover{transition:background .22s var(--suave),color .22s ease,border-color .22s ease,box-shadow .35s var(--suave),transform .25s var(--suave),filter .3s ease}
+.ibtn:active,.cab-c .b-acoes .ac:active,.pl .bt:active,.btn:active,.item-l:active,.rec:active{transform:scale(.96);transition-duration:.1s}
+.chave,.linha .chave{transition:background .25s var(--suave),box-shadow .35s var(--suave)}
+.chave:after,.linha .chave:after{transition:transform .28s var(--suave),width .18s ease,height .18s ease,top .18s ease,background .2s ease}
+.sl.grosso .sl-b:after{transition:inset .18s var(--suave)}
+.sl.grosso .sl-i{transition:background .22s var(--suave)}
+.qs-pt:after{transition:height .3s var(--suave),background .25s ease}
+#dica{transition:opacity .18s ease,transform .18s var(--suave)!important}
+/* brilho neon */
+.tl.q.on .tl-ic{box-shadow:0 0 14px -3px var(--neon),0 0 4px -1px var(--neon-f)}
+.tl.q.on:hover .tl-ic{box-shadow:0 0 18px -2px var(--neon),0 0 5px -1px var(--neon-f)}
+.tl-voa>.tl.on .tl-ic{box-shadow:0 0 20px -2px var(--neon)}
+.btn.pri{box-shadow:0 0 12px -3px var(--neon)}
+.btn.pri:hover{box-shadow:0 0 16px -2px var(--neon)}
+.chave.on,.linha .chave.on{box-shadow:0 0 10px -2px var(--neon)}
+.sl.grosso .sl-f{box-shadow:0 0 8px -1px var(--neon)}
+.sl.grosso .sl-b:after{box-shadow:0 0 6px var(--neon-f)}
+.cab-c .b-acoes .ac.on .g,.item-l.on .ii,.gira .ic,.campo:focus{filter:drop-shadow(0 0 4px var(--neon))}
+.cab-c .bat .g.ok,.cab-c .bat .g.critico,.cab-c .bat .g.atencao,.batn.ok,.batn.critico,.batn.atencao,.cab-c .nm span em,.avisinho .g{filter:drop-shadow(0 0 3px color-mix(in srgb,currentColor 45%,transparent))}
+.puxa.pronto,.puxa.vai{box-shadow:0 2px 6px rgba(0,0,0,.28),0 0 12px -2px var(--neon)}
+.b-tabs .barra-ind{box-shadow:0 0 8px var(--neon)}
+/* dica entra subindo de leve; deslizador que muda pelo celular anda até o valor novo (arrastando segue o mouse na hora) */
+#dica{transform:translateY(3px)}#dica.vis{transform:none}
+.sl.grosso:not(.arr):not(.roda) .sl-f{transition:width .3s var(--suave)}
+.sl.grosso:not(.arr):not(.roda) .sl-b{transition:left .3s var(--suave)}
+
+/* 12/12 w: cartão do player (central.html?cartao=1), janela própria acima da Central, como o do Windows 11:
+   só o #players aparece; o resto da página existe mas fica escondido */
+html.cartao .painel>:not(.b-pgs){display:none!important}
+html.cartao .b-pg:not(:first-child),html.cartao .b-pg>:not(#players){display:none!important}
+html.cartao .b-pgs,html.cartao .b-trilho,html.cartao .b-pg{height:auto!important;overflow:visible!important}
+html.cartao .painel{inset:0!important;width:auto!important;height:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+/* a própria janela é o cartão (cantos e sombra do Windows): o player não ganha outra moldura por dentro */
+html.cartao #players{padding:4px 2px}
+html.cartao #players .pl{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html.cartao #players .pl+.pl{margin-top:0;border-top:1px solid var(--cartao-borda)!important}
+/* segurar um botão com lista: o ícone afunda devagar até abrir a lista (dá para ver que algo vai acontecer) */
+.tl.q.segura .tl-ic{transform:scale(.9)!important;transition:transform .5s cubic-bezier(.2,0,0,1)!important}
+@media (prefers-reduced-motion:reduce){.tl.q.segura .tl-ic{transform:none!important}}
+/* 12/12: lanterna em níveis (como o controle da Samsung): degraus que crescem da esquerda para a direita; os
+   escolhidos ficam na cor de destaque (acesa) ou cinza (apagada); o ícone brilha quando acesa */
+.lt-corpo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 20px}
+.lt-ic{color:var(--t3);transition:color .25s var(--suave),filter .25s var(--suave)}
+.lt-corpo.acesa .lt-ic{color:var(--ac);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ac) 60%,transparent))}
+.lt-niveis{display:flex;align-items:flex-end;gap:8px;height:72px;padding:4px;border-radius:8px;outline:none;cursor:default}
+.lt-niveis:focus-visible,body.tec .lt-niveis:focus{box-shadow:0 0 0 2px var(--foco)}
+.lt-n{width:44px;border-radius:6px;background:var(--ctl-borda,rgba(255,255,255,.12));transition:background .2s var(--suave),transform .12s}
+.lt-n:nth-child(1){height:30%}.lt-n:nth-child(2){height:47%}.lt-n:nth-child(3){height:65%}.lt-n:nth-child(4){height:82%}.lt-n:nth-child(n+5){height:100%}
+.lt-n:hover{transform:scaleY(1.04)}
+.lt-n.ch{background:var(--t3)}
+.lt-corpo.acesa .lt-n.ch{background:var(--ac)}
+.eco-corpo{overflow-y:auto}
+.eco-g{font-size:12px;line-height:16px;color:var(--t2);padding:10px 8px 4px}
+.eco-g:first-child{padding-top:2px}
+.eco-l{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 8px;border-radius:4px;transition:background .083s;cursor:default}
+.eco-l:hover{background:var(--sutil-h)}
+.eco-l:active{background:var(--sutil-p)}
+.eco-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.eco-t b{font-weight:400;font-size:14px;line-height:20px}
+.eco-t span{font-size:12px;line-height:16px;color:var(--t2)}
+.eco-l .chave{flex:none}
+.eco-l.fora{opacity:.55}
+.lt-txt{font-size:14px;color:var(--t2);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.lt-ic,.lt-n{transition:none}}
+
+/* animação ao abrir as camadas por cima (curvas e tempos do Fluent: entrada "decelerate" cubic-bezier(0,0,0,1), 250-333 ms;
+   diálogo entra de escala 1.05 -> 1 com fade; menu desliza do ponto de abertura) */
+.sub{animation:camEntra .3s cubic-bezier(0,0,0,1) both}
+.sub>*{animation:camConteudo .36s cubic-bezier(0,0,0,1) both}
+.sub>.sub-lista{animation-delay:.04s}
+.sub.sai{animation:camSai .17s cubic-bezier(1,0,1,1) both}
+.sub.sai>*{animation:none}
+@keyframes camEntra{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes camConteudo{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes camSai{to{opacity:0;transform:translateX(48px)}}
+.cortina{transition:opacity .25s cubic-bezier(0,0,0,1)}
+.cortina>*{transition:transform .33s cubic-bezier(0,0,0,1),opacity .33s cubic-bezier(0,0,0,1);transform:translateY(16px) scale(.96);opacity:0}
+.cortina.on>*{transform:none;opacity:1}
+.cortina.on>:nth-child(2){transition-delay:.03s}.cortina.on>:nth-child(3){transition-delay:.06s}.cortina.on>:nth-child(n+4){transition-delay:.09s}
+.guarda-v{animation:vela .2s ease-out both}
+.guarda{animation:dlgEntra .25s cubic-bezier(0,0,0,1) both}
+@keyframes dlgEntra{from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:none}}
+.menu-ctx{animation:menuAbre .25s cubic-bezier(0,0,0,1) both;transform-origin:top left}
+@keyframes menuAbre{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jar binary
+*.bin binary
+*.ttf binary
+*.png binary
+*.ico binary

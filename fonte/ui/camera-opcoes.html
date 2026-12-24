@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Câmera</title>
+<style>
+/* Menu da webcam (clique direito na imagem ou no ícone amarelo do Realce). Pedido dele 24/12: só Espelhar, Formato e
+   Realce; a força do Realce aparece embaixo quando ele está ligado. */
+:root{
+  --t1:#fff;--t2:rgba(255,255,255,.773);--t3:rgba(255,255,255,.529);--t4:rgba(255,255,255,.365);
+  --ctl:rgba(255,255,255,.07);--ctl-h:rgba(255,255,255,.12);--borda:rgba(255,255,255,.10);
+  --ac:#60CDFF;--ac-texto:#99EBFF;--sobre-ac:#001a26;--amarelo:#FFD60A;
+  --micro:80ms;--rapido:150ms;--normal:250ms;--medio:350ms;--lento:400ms;
+  --entra:cubic-bezier(0,0,0,1);--sai:cubic-bezier(.4,0,1,1);--mola:cubic-bezier(.34,1.45,.64,1);
+  --icone:'Segoe Fluent Icons','Segoe MDL2 Assets';
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;overflow:hidden}
+body{background:none}
+body{font:14px/20px 'Segoe UI Variable Text','Segoe UI',sans-serif;color:var(--t1);user-select:none;-webkit-font-smoothing:antialiased}
+.i{font-family:var(--icone);font-style:normal;font-size:18px;line-height:1;display:inline-block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;outline:none}
+body.tec button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+
+/* Vidro igual ao protótipo (.folha: raio 24, borda 10%, rgba(30,30,30,.86) + backdrop-filter blur(24px) saturate(1.4)):
+   a janela é o retângulo da folha; o C# manda a imagem da câmera atrás dela (--img, com folga --fx/--fy) a cada 100 ms.
+   #fundo = essa imagem nítida (aparece nos cantos e em volta durante a animação, como se a janela fosse transparente);
+   ::before = a mesma imagem desfocada; ::after = a cor do vidro. A sombra é desenhada na câmera, embaixo da janela. */
+html,body{width:100%;height:100%}
+/* Linux: a janela é transparente de verdade, então os cantos mostram a câmera ao vivo; o desfocado fica num canvas (#vidro),
+   que só muda com a imagem nova já pronta: trocar --img deixava um quadro sem imagem e a folha piscava */
+.folha{position:relative;width:100%;overflow:hidden;border-radius:24px;border:1px solid var(--borda);isolation:isolate;
+  transition:opacity var(--rapido) var(--sai),transform var(--rapido) var(--sai)}
+#vidro{position:absolute;z-index:-2;left:calc(var(--fx,0px) - 1px);top:calc(var(--fy,0px) - 1px);width:var(--fw,100%);height:var(--fh,100%);
+  pointer-events:none;background:#262626;filter:blur(24px) saturate(1.4)}
+.folha::after{content:"";position:absolute;z-index:-1;inset:0;background:rgba(30,30,30,.86)}
+body.abre .folha{animation:abre var(--normal) var(--entra)}
+body.fecha .folha{opacity:0;transform:scale(.86)}
+@keyframes abre{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.pGrade{padding:16px 14px 14px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:10px}
+.forca{padding:0 14px 14px}
+.forca[hidden]{display:none}
+.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0;border-radius:14px}
+body.abre .tile{opacity:0;transform:translateY(8px);animation:tile var(--normal) var(--entra) forwards;animation-delay:calc(var(--n)*12ms)}
+@keyframes tile{to{opacity:1;transform:none}}
+.tile .c{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.09);display:grid;place-items:center;
+  transition:background var(--rapido),color var(--rapido),transform var(--rapido) var(--mola)}
+.tile .c .i{font-size:21px}
+.tile:hover .c{background:rgba(255,255,255,.15)}
+.tile:active .c{transform:scale(.86);transition-duration:var(--micro)}
+.tile.on .c{background:var(--ac);color:var(--sobre-ac)}
+.tile.on .c .i{animation:pop var(--normal) var(--mola)}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:none}}
+.tile .n{font-size:12px;line-height:14px;color:var(--t1);text-align:center}
+.tile .v{font-size:11px;line-height:13px;color:var(--t3);text-align:center;min-height:13px;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on .v{color:var(--ac-texto)}
+.rotulo{font-size:12px;color:var(--t3);margin:12px 2px 2px}
+
+/* régua (Samsung: fita com riscos e marcador no meio) */
+.regua{position:relative;height:54px;overflow:hidden;cursor:ew-resize;touch-action:none;margin-top:4px;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.regua .val{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--amarelo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.regua .val.pula{animation:pula var(--rapido) var(--mola)}
+@keyframes pula{50%{transform:translateX(-50%) scale(1.15)}}
+.regua .fita{position:absolute;left:50%;top:24px;height:30px;display:flex;transition:transform var(--normal) var(--entra)}
+.regua .fita.solta{transition:none}
+.regua .r{width:12px;flex:none;position:relative}
+.regua .r::before{content:"";position:absolute;left:5px;top:4px;width:2px;height:8px;background:rgba(255,255,255,.45);border-radius:1px}
+.regua .r.m::before{height:14px;top:1px;background:rgba(255,255,255,.85)}
+.regua .r em{position:absolute;left:6px;top:16px;transform:translateX(-50%);font-style:normal;font-size:10px;color:var(--t3);white-space:nowrap}
+.regua .meio{position:absolute;left:50%;top:21px;width:3px;height:20px;margin-left:-1.5px;background:var(--amarelo);border-radius:2px;box-shadow:0 0 6px rgba(0,0,0,.5)}
+
+body.retrato .tile .c{width:46px;height:46px}
+</style>
+</head>
+<body class="fecha">
+<div class="folha" id="folha">
+  <div class="pGrade" id="pGrade"></div>
+  <div class="forca" id="forca" hidden><div class="rotulo">Força do Realce</div><div class="regua" id="r0"></div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const post = m => window.chrome?.webview?.postMessage(m);
+const opc = (k, v) => post({ tipo: 'opc', k, v: Math.round(Number(v)) });
+let st = { esp: false, retrato: false, estudio: false, estInt: 70 };
+const FORCAS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+// ---------------- régua genérica ----------------
+function Regua(el, vals, idx, fmt, mudou, padrao, rotulo) {
+  const P = 12;
+  el.innerHTML = '<div class="val"></div><div class="fita"></div><div class="meio"></div>';
+  const fita = el.querySelector('.fita'), val = el.querySelector('.val');
+  const passoRot = Math.max(3, Math.round(vals.length / 7)); // rótulos a 36 px ou mais (não encavalam)
+  fita.innerHTML = vals.map((v, i) => `<div class="r${i % passoRot === 0 ? ' m' : ''}">${i % passoRot === 0 ? `<em>${rotulo ? rotulo(v) : fmt(v)}</em>` : ''}</div>`).join('');
+  let i = Math.max(0, Math.min(vals.length - 1, idx));
+  const pos = () => { fita.style.transform = `translateX(${-6 - i * P}px)`; };
+  const mostrar = pula => { val.textContent = fmt(vals[i]); if (pula) { val.classList.remove('pula'); void val.offsetWidth; val.classList.add('pula'); } };
+  const ir = (n, pula = true) => { n = Math.max(0, Math.min(vals.length - 1, n)); if (n !== i) { i = n; mostrar(pula); mudou(vals[i], i); } pos(); };
+  requestAnimationFrame(() => { fita.classList.add('solta'); pos(); requestAnimationFrame(() => fita.classList.remove('solta')); });
+  mostrar(false);
+  el.onpointerdown = e => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId); fita.classList.add('solta');
+    const x0 = e.clientX, i0 = i;
+    el.onpointermove = ev => { const f = i0 - (ev.clientX - x0) / P; ir(Math.round(f)); fita.style.transform = `translateX(${-6 - Math.max(0, Math.min(vals.length - 1, f)) * P}px)`; };
+    el.onpointerup = () => { el.onpointermove = null; fita.classList.remove('solta'); pos(); };
+  };
+  el.onwheel = e => { e.preventDefault(); ir(i + (e.deltaY > 0 ? 1 : -1)); };
+  el.ondblclick = () => { if (padrao != null) ir(padrao); };
+  el.title = 'Arraste ou gire a roda · duplo clique volta ao padrão';
+  return { ir };
+}
+
+// ---------------- botões ----------------
+const TILES = [
+  ['esp', '&#xE8AB;', 'Espelhar', () => st.esp ? 'Ligado' : 'Desligado', () => st.esp, 'Inverte a imagem da janela como num espelho'],
+  ['formato', '&#xE7AD;', 'Formato', () => st.retrato ? 'Em pé' : 'Deitado', () => st.retrato, 'Imagem deitada ou em pé'],
+  ['estudio', '&#xE790;', 'Realce', () => st.estudio ? 'Ligado' : 'Desligado', () => st.estudio, 'Melhora a luz e limpa o rosto sem perder detalhe (tecla E)']];
+$('#pGrade').innerHTML = TILES.map(([k, ic, n, , , dica], i) =>
+  `<button class="tile" data-t="${k}" style="--n:${i}" title="${n}: ${dica}"><span class="c"><i class="i">${ic}</i></span><span class="n">${n}</span><span class="v"></span></button>`).join('');
+let forcaVista = null;
+function mostrarEstado() {
+  document.querySelectorAll('#pGrade .tile').forEach(b => {
+    const t = TILES.find(x => x[0] === b.dataset.t);
+    b.classList.toggle('on', !!t[4]());
+    const v = t[3](); if (b.querySelector('.v').textContent !== v) b.querySelector('.v').textContent = v;
+  });
+  if (forcaVista !== st.estudio) {
+    forcaVista = st.estudio;
+    $('#forca').hidden = !st.estudio;
+    if (st.estudio) Regua($('#r0'), FORCAS, Math.max(0, FORCAS.indexOf(Math.round(st.estInt / 10) * 10)), v => v + '%', v => { st.estInt = v; opc('camEstInt', v); }, 6);
+    medir();
+  }
+}
+$('#pGrade').onclick = e => {
+  const k = e.target.closest('[data-t]')?.dataset.t;
+  if (k === 'formato') opc('camFmt', 1);
+  if (k === 'esp') { st.esp = !st.esp; mostrarEstado(); opc('camEspelho', st.esp ? 1 : 0); }
+  if (k === 'estudio') { st.estudio = !st.estudio; mostrarEstado(); opc('camEstudio', st.estudio ? 1 : 0); }
+};
+
+// ---------------- altura (a janela acompanha) ----------------
+function medir() { post({ tipo: 'altura', h: Math.ceil($('#folha').offsetHeight) }); }
+
+// ---------------- C# ----------------
+function aplicar(s) {
+  st = Object.assign(st, s);
+  document.body.classList.toggle('retrato', !!st.retrato);
+  mostrarEstado();
+}
+/** ox/oy: ponto do clique na janela (origem da animação). */
+function mostrar(sub, ox, oy) {
+  $('#folha').style.transformOrigin = `${ox || 0}px ${oy || 0}px`;
+  forcaVista = null; mostrarEstado(); medir();
+}
+function abriu() { document.body.classList.remove('abre', 'fecha'); void document.body.offsetWidth; document.body.classList.add('abre'); }
+/** Fechando (150 ms, curva de saída, como .folha sem .on no protótipo): o C# esconde a janela depois. */
+function fechar() { document.body.classList.remove('abre'); document.body.classList.add('fecha'); }
+const vidro = document.createElement('canvas'); vidro.id = 'vidro'; $('#folha').prepend(vidro);
+let vezFundo = 0;
+async function fundo(d) {
+  const vez = ++vezFundo, m = await createImageBitmap(await (await fetch(d.fundo)).blob());
+  if (vez === vezFundo) {
+    const r = document.documentElement.style;
+    r.setProperty('--fx', d.fx + 'px'); r.setProperty('--fy', d.fy + 'px'); r.setProperty('--fw', d.fw + 'px'); r.setProperty('--fh', d.fh + 'px');
+    if (vidro.width !== m.width || vidro.height !== m.height) { vidro.width = m.width; vidro.height = m.height; }
+    vidro.getContext('2d').drawImage(m, 0, 0);
+  }
+  m.close();
+}
+window.chrome?.webview?.addEventListener('message', e => { if (e.data && e.data.fundo) fundo(e.data); else aplicar(e.data); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') document.body.classList.add('tec');
+  if (e.key === 'Escape') post({ tipo: 'esconder' });
+});
+document.addEventListener('pointerdown', () => document.body.classList.remove('tec'));
+document.addEventListener('contextmenu', e => e.preventDefault());
+mostrarEstado();
+post({ tipo: 'pronto' });
+</script>
+</body>
+</html>

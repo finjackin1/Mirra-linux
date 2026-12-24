@@ -1,0 +1,75 @@
+Mirra para Linux - Avisos de terceiros
+======================================
+
+O Mirra usa os componentes abaixo. Cada um continua sob a licença do seu
+autor. O Mirra em si é distribuído sob a GNU General Public License v3.0
+(arquivo LICENSE).
+
+
+1. BIBLIOTECAS (distribuídas junto com o programa)
+--------------------------------------------------
+
+.NET 10 Runtime
+  MIT License
+  Copyright (c) .NET Foundation and Contributors
+  https://github.com/dotnet/runtime
+
+QRCoder 1.6.0
+  MIT License
+  Copyright (c) Raffael Herrmann
+  https://github.com/Shane32/QRCoder
+
+ZXing.Net 0.16.11 (leitura de QR code no PC)
+  Apache License 2.0
+  Copyright (c) Michael Jahn e autores do ZXing
+  https://github.com/micjahn/ZXing.Net
+
+SkiaSharp 3.119.4 (com a biblioteca Skia)
+  MIT License (SkiaSharp), BSD 3-Clause License (Skia)
+  Copyright (c) Microsoft Corporation; Copyright (c) Google Inc.
+  https://github.com/mono/SkiaSharp , https://skia.org
+  Avisos das dependências: SkiaSharp-THIRD-PARTY-NOTICES.txt no pacote
+
+ZXing core 3.3.3 (leitura de QR code no app do celular)
+  Apache License 2.0
+  Copyright (c) ZXing authors
+  https://github.com/zxing/zxing
+
+
+2. MODELO
+---------
+
+YuNet (face_detection_yunet_2023mar, acha o rosto no enquadramento da câmera)
+  MIT License
+  Copyright (c) 2020 Shiqi Yu
+  https://github.com/opencv/opencv_zoo
+  Texto completo: android/motor-recursos/LEIA-ME-YUNET.txt (no pacote, android/LEIA-ME-YUNET.txt)
+
+
+3. LETRAS E ÍCONES (ui/fontes)
+------------------------------
+
+Selawik
+  SIL Open Font License 1.1 (https://openfontlicense.org)
+  Copyright (c) Microsoft Corporation
+  https://github.com/microsoft/Selawik
+
+Fluent UI System Icons (renumerados em icones.ttf)
+  MIT License
+  Copyright (c) Microsoft Corporation
+  https://github.com/microsoft/fluentui-system-icons
+
+
+4. PROGRAMAS DO SISTEMA (não vão junto com o Mirra)
+---------------------------------------------------
+
+Qt 6, KDE Frameworks 6, LayerShellQt, FFmpeg, libva, PipeWire, libpulse,
+polkit, v4l2loopback e adb são usados do seu sistema, cada um com a própria
+licença.
+
+
+5. POR QUE NADA IMPEDE A GPLv3
+------------------------------
+
+MIT, BSD, Apache 2.0 e SIL OFL 1.1 (letras) podem ser distribuídas junto de
+um programa sob a GPLv3.

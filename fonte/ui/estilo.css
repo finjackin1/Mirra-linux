@@ -1,0 +1,124 @@
+/* Mirra: estilo compartilhado dos 3 protótipos (Família B minimalista, grade de 4 px). */
+:root{
+  --fundo:#0D0F14; --camada1:#141821; --camada2:#1C2230; --camada3:#262E40;
+  --borda:rgba(255,255,255,.07); --borda2:rgba(255,255,255,.14);
+  --t1:#F1F5F9; --t2:#94A3B8; --t3:#64748B;
+  --acento:#38BDF8; --acento-t:#06131C; --acento-f:rgba(56,189,248,.14);
+  --verde:#34D399; --amarelo:#FBBF24; --vermelho:#F87171;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#07080C;overflow:hidden}
+body{font:400 13px/18px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased;user-select:none}
+button,input{font:inherit;color:inherit;background:none;border:0;outline:0}
+button{cursor:pointer}
+.mono{font-family:"Cascadia Mono",Consolas,monospace}
+.ic{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ic.cheio{fill:currentColor;stroke:none}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--camada3);border-radius:3px}
+:focus-visible{outline:2px solid var(--acento);outline-offset:1px}
+
+/* janela redimensionável (ocupa a janela inteira do Windows) */
+#raiz{height:100%}
+#janela{position:relative;width:100%;height:100%;container-type:size;container-name:jan;background:var(--fundo);overflow:hidden;display:flex;flex-direction:column}
+.barra{height:36px;flex:none;display:flex;align-items:center;padding-left:12px;gap:8px;border-bottom:1px solid var(--borda);position:relative;z-index:5}
+.barra .marca{width:14px;height:14px;border-radius:4px;background:var(--acento);box-shadow:0 0 10px rgba(56,189,248,.45)}
+.barra .nome{font:600 13px/16px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t1)}
+.barra .estado-p{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:10px;background:var(--camada1);border:1px solid var(--borda);font-size:11px;line-height:16px;color:var(--t2)}
+.barra .ponto{width:6px;height:6px;border-radius:50%;background:var(--verde);box-shadow:0 0 6px var(--verde)}
+.barra .ponto.off{background:var(--t3);box-shadow:none}
+.barra .ponto.esp{background:var(--amarelo);box-shadow:0 0 6px var(--amarelo);animation:pulso 1.2s infinite}
+.barra .folga{flex:1}
+.bb{width:34px;height:36px;display:grid;place-items:center;color:var(--t2);transition:background .15s,color .15s}
+.bb:hover{background:var(--camada2);color:var(--t1)}
+.bb.ativo{color:var(--acento)}
+.bb.fecha{width:40px}.bb.fecha:hover{background:#E5484D;color:#fff}
+
+.corpo{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.rola{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1;padding:12px}
+
+/* animações */
+@keyframes sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes abre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes surge-m{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes folha{from{transform:translateY(100%)}to{transform:none}}
+@keyframes vela{from{opacity:0}to{opacity:1}}
+@keyframes pulso{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes giro{to{transform:rotate(360deg)}}
+.entra>*{animation:sobe .24s both}
+.entra>*:nth-child(2){animation-delay:.03s}.entra>*:nth-child(3){animation-delay:.06s}.entra>*:nth-child(4){animation-delay:.09s}.entra>*:nth-child(5){animation-delay:.12s}.entra>*:nth-child(n+6){animation-delay:.15s}
+.abrindo{animation:abre .2s ease-out both}
+.gira{animation:giro .8s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root.cena *{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+
+/* componentes comuns */
+.corta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sec{font:600 11px/16px "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;padding:8px 4px 4px;display:flex;justify-content:space-between;align-items:center}
+.cartao{background:var(--camada1);border:1px solid var(--borda);border-radius:12px;overflow:hidden;transition:border-color .15s,transform .15s}
+.cartao:hover{border-color:var(--borda2)}
+.chave{width:36px;height:20px;border-radius:10px;background:var(--camada3);position:relative;transition:background .15s;flex:none}
+.chave:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.chave.lig{background:var(--acento)}.chave.lig:after{transform:translateX(16px);background:var(--acento-t)}
+
+.seg{display:inline-flex;background:var(--fundo);border:1px solid var(--borda);border-radius:8px;padding:2px;gap:2px;flex:none}
+.seg button{height:24px;padding:0 8px;border-radius:6px;font-size:12px;color:var(--t2);transition:background .15s,color .15s}
+.seg button:hover{color:var(--t1)}
+.seg button.sel{background:var(--camada2);color:var(--acento);font-weight:600}
+
+.linha{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid var(--borda)}
+.linha:first-child{border-top:0}
+.linha .esq{min-width:0;flex:1}
+.linha .tit-l{font-weight:500;color:var(--t1)}
+.linha .sub-l{font-size:12px;line-height:16px;color:var(--t2)}
+
+.tira-apps{display:flex;gap:8px;padding:8px 12px;overflow-x:auto}
+.tira-apps::-webkit-scrollbar{height:0}
+.app-pil{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 6px;border-radius:10px;background:var(--camada2);border:1px solid var(--borda);flex:none;transition:background .15s,border-color .15s,transform .1s}
+.app-pil:hover{background:var(--camada3);border-color:var(--borda2);transform:translateY(-1px)}
+.app-pil:active{transform:scale(.97)}
+.app-pil.aberto{border-color:rgba(56,189,248,.45);background:var(--acento-f)}
+.app-ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:600 12px/1 "Segoe UI",sans-serif;color:#fff;flex:none;position:relative}
+.app-ic .vivo{position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border-radius:50%;background:var(--verde);border:2px solid var(--camada1)}
+
+.campo{height:32px;width:100%;padding:0 10px 0 32px;border-radius:8px;background:var(--camada1);border:1px solid var(--borda);color:var(--t1);transition:border-color .15s;user-select:text}
+.campo:focus{border-color:var(--acento)}.campo::placeholder{color:var(--t3)}
+.busca-box{position:relative;margin-bottom:8px}
+.busca-box .ic-b{position:absolute;left:10px;top:8px;color:var(--t3);pointer-events:none}
+
+.btn{height:32px;padding:0 12px;border-radius:8px;background:var(--camada2);border:1px solid var(--borda);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:12px;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{background:var(--camada3);border-color:var(--borda2)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acento);color:var(--acento-t);border-color:transparent}
+.btn.pri:hover{filter:brightness(1.08)}
+.ibtn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--t2);transition:background .15s,color .15s}
+.ibtn:hover{background:var(--camada2);color:var(--t1)}
+
+.faixa{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:#FDE68A;font-size:12px;line-height:16px;margin-bottom:8px}
+
+/* camadas sobrepostas */
+.vela{position:absolute;inset:0;background:rgba(5,7,11,.68);z-index:20;animation:vela .15s both}
+.folha{position:absolute;left:0;right:0;bottom:0;width:min(100%,600px);margin:0 auto;max-height:calc(100% - 44px);background:var(--camada1);border-radius:16px 16px 0 0;border-top:1px solid var(--borda2);z-index:21;display:flex;flex-direction:column;animation:folha .22s cubic-bezier(.2,.8,.2,1) both}
+.folha .cab{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 16px;border-bottom:1px solid var(--borda);flex:none}
+.folha .tit-f{font:600 15px/20px "Segoe UI Variable Display","Segoe UI",sans-serif}
+.folha .mio{padding:8px 12px 16px;overflow-y:auto;min-height:0}
+
+.menu{position:absolute;z-index:30;width:236px;padding:4px;border-radius:10px;background:var(--camada3);border:1px solid var(--borda2);box-shadow:0 12px 28px rgba(0,0,0,.5);animation:surge-m .15s both}
+.menu .cab-m{padding:6px 8px;font-size:11px;color:var(--t2);border-bottom:1px solid var(--borda);margin-bottom:4px;display:flex;justify-content:space-between}
+.menu button{display:flex;justify-content:space-between;align-items:center;height:32px;padding:0 8px;border-radius:6px;width:100%;text-align:left;font-size:12px;transition:background .12s}
+.menu button:hover{background:rgba(255,255,255,.08)}
+.menu button span:last-child{color:var(--acento);font-weight:600}
+
+/* simulação da janela própria de um app (Fase 1) */
+.jan-app{flex:1;margin:12px;border-radius:12px;background:#10141D;border:1px solid var(--borda2);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.jan-app .b-app{height:34px;background:#161B26;padding:0 8px 0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--borda)}
+.jan-app .tela-app{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,#121824,#0D111A)}
+.jan-app .msg{padding:8px 12px;border-radius:10px;background:var(--camada2);max-width:82%;font-size:12px}
+.jan-app .msg.eu{align-self:flex-end;background:#154E63;color:#E0F2FE}
+
+#dica{position:fixed;z-index:99;max-width:230px;padding:6px 10px;border-radius:8px;background:#050608;border:1px solid var(--borda2);color:var(--t1);font-size:11px;line-height:15px;pointer-events:none;opacity:0;transition:opacity .12s}
+#dica.vis{opacity:1}#dica b{display:block;font-weight:600;margin-bottom:2px;color:var(--acento)}#dica span{display:block;color:var(--t2)}
+
+.btn:disabled,.campo:disabled{opacity:.6;pointer-events:none}

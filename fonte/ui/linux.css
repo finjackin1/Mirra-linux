@@ -1,0 +1,24 @@
+/* Só no Linux: entra em todas as páginas do Mirra. As fontes do Windows usam a de verdade, se estiver instalada neste PC;
+   senão, as de medidas iguais que vêm com o Mirra (Selawik = Segoe UI aberta da Microsoft; ícones = Fluent da Microsoft). */
+@font-face{font-family:"Segoe UI Variable Text";font-weight:300;src:local("Segoe UI Light"),url(fontes/selawkl.ttf)}
+@font-face{font-family:"Segoe UI Variable Text";font-weight:400 500;src:local("Segoe UI"),url(fontes/selawk.ttf)}
+@font-face{font-family:"Segoe UI Variable Text";font-weight:600;src:local("Segoe UI Semibold"),url(fontes/selawksb.ttf)}
+@font-face{font-family:"Segoe UI Variable Text";font-weight:700 900;src:local("Segoe UI Bold"),url(fontes/selawkb.ttf)}
+@font-face{font-family:"Segoe UI Variable Display";font-weight:300;src:local("Segoe UI Light"),url(fontes/selawkl.ttf)}
+@font-face{font-family:"Segoe UI Variable Display";font-weight:400 500;src:local("Segoe UI"),url(fontes/selawk.ttf)}
+@font-face{font-family:"Segoe UI Variable Display";font-weight:600;src:local("Segoe UI Semibold"),url(fontes/selawksb.ttf)}
+@font-face{font-family:"Segoe UI Variable Display";font-weight:700 900;src:local("Segoe UI Bold"),url(fontes/selawkb.ttf)}
+@font-face{font-family:"Segoe UI";font-weight:400 500;src:local("Segoe UI"),url(fontes/selawk.ttf)}
+@font-face{font-family:"Segoe UI";font-weight:600;src:local("Segoe UI Semibold"),url(fontes/selawksb.ttf)}
+@font-face{font-family:"Segoe UI";font-weight:700 900;src:local("Segoe UI Bold"),url(fontes/selawkb.ttf)}
+@font-face{font-family:"Segoe Fluent Icons";src:local("Segoe Fluent Icons"),url(fontes/icones.ttf)}
+
+/* painéis (Central, cartão do player, mini player): cantos e contorno que no Windows são do sistema */
+html:has(body>.painel),html body:has(>.painel){background:transparent!important}
+body>.painel{clip-path:inset(0 round 8px)}
+html:has(body>.painel)::after{content:"";position:fixed;inset:0;border-radius:8px;border:1px solid rgba(255,255,255,.10);pointer-events:none;z-index:999}
+html[data-tema=claro]:has(body>.painel)::after{border-color:rgba(0,0,0,.12)}
+/* o tom do acrílico do Windows 11 (o desfoque é do Plasma, por baixo) */
+html:has(body>.painel)::before{content:"";position:fixed;inset:0;border-radius:8px;background:var(--superficie);z-index:-1}
+html.acrilico:has(body>.painel)::before{background:rgba(40,40,40,.86)}
+html.acrilico[data-tema=claro]:has(body>.painel)::before{background:rgba(243,243,243,.86)}
