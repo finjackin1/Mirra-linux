@@ -3,10 +3,12 @@
 #include <QWebEngineUrlScheme>
 #include <QtWebEngineWidgets>
 #include <signal.h>
+#include <wayland-client.h>
+#include <QtGui/qguiapplication_platform.h>
 
 AvisoFn avisar = nullptr;
 QString pastaUi, pastaWeb;
-static void (*regFn)(const char *) = nullptr;
+static void (*regFn)(const char *) = nullptr; static void areasX11();
 void registro(const QString &s) { if (regFn) regFn(s.toUtf8().constData()); else fprintf(stderr, "%s\n", qPrintable(s)); }
 
 static void filtroMsg(QtMsgType t, const QMessageLogContext &, const QString &m) {
@@ -31,7 +33,7 @@ API int mq_iniciar(AvisoFn fn, void (*reg)(const char *), const char *ui, const 
     app->setApplicationName("Mirra"); app->setApplicationDisplayName("");
     app->setDesktopFileName("io.github.finjackin1.Mirra");
     app->setQuitOnLastWindowClosed(false);
-    auto telas = [] { aviso(0, EV_TELAS); };
+    auto telas = [] { aviso(0, EV_TELAS); areasX11(); };
     auto ligar = [telas](QScreen *s) { QObject::connect(s, &QScreen::geometryChanged, qApp, telas); QObject::connect(s, &QScreen::availableGeometryChanged, qApp, telas); };
     for (auto *s : app->screens()) ligar(s);
     QObject::connect(app, &QGuiApplication::screenAdded, app, [=](QScreen *s) { ligar(s); telas(); });
@@ -39,7 +41,7 @@ API int mq_iniciar(AvisoFn fn, void (*reg)(const char *), const char *ui, const 
     QObject::connect(app->styleHints(), &QStyleHints::colorSchemeChanged, app, [] { aviso(0, EV_TEMA); });
     struct Pal : QObject { bool eventFilter(QObject *o, QEvent *e) override { if (e->type() == QEvent::ApplicationPaletteChange && o == qApp) aviso(0, EV_TEMA); return false; } };
     app->installEventFilter(new Pal);
-    kwinIniciar();
+    kwinIniciar(); areasX11();
     return 1;
 }
 API int mq_rodar() { return qApp->exec(); }
@@ -61,7 +63,19 @@ API void mq_relogio(int id, int ms, void (*fn)(int)) { // ms < 0 = parar
 }
 
 // ---- telas ----
-QHash<QString, QRectF> areasUteis;
+QHash<QString, QRectF> areasUteis, areasSonda;
+bool ehX11() { static const bool v = QGuiApplication::platformName() == "xcb"; return v; }
+bool temCamada() {
+    static const bool v = [] {
+        auto *q = qApp->nativeInterface<QNativeInterface::QWaylandApplication>(); if (!q || !q->display() || qEnvironmentVariableIsSet("MIRRA_SEM_CAMADA")) return false;
+        bool tem = false; auto *d = q->display(); auto *f = wl_display_create_queue(d); auto *w = static_cast<wl_display *>(wl_proxy_create_wrapper(d));
+        wl_proxy_set_queue(reinterpret_cast<wl_proxy *>(w), f); auto *r = wl_display_get_registry(w); wl_proxy_wrapper_destroy(w);
+        static const wl_registry_listener L = {[](void *p, wl_registry *, uint32_t, const char *i, uint32_t) { if (!qstrcmp(i, "zwlr_layer_shell_v1")) *static_cast<bool *>(p) = true; }, [](void *, wl_registry *, uint32_t) {}};
+        wl_registry_add_listener(r, &L, &tem); wl_display_roundtrip_queue(d, f); wl_registry_destroy(r); wl_event_queue_destroy(f); return tem;
+    }();
+    return v;
+}
+static void areasX11() { if (ehX11()) for (auto *s : qApp->screens()) { QRectF a = s->availableGeometry(); aviso(0, EV_TELAS, a.x(), a.y(), a.width(), a.height(), s->name().toUtf8()); } }
 API int mq_telas(double *o, int max) { // por tela: x y w h escala principal
     auto l = qApp->screens(); int n = 0;
     for (auto *s : l) {
@@ -201,5 +215,5 @@ void kwinEncerrar() {
 }
 void kwinMandar(const QJsonObject &o) { if (pk) pk->mandar(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact))); }
 bool kwinVivo() { return pk && (pk->temEspera || QDateTime::currentMSecsSinceEpoch() - pk->visto < 20000); }
-API void mq_pedir_cursor(int id) { naInterface([=] { if (!kwinVivo()) { auto p = QCursor::pos(); aviso(0, EV_CURSOR, id, p.x(), p.y()); return; } kwinMandar({{"op", "cursor"}, {"id", id}}); }); }
+API void mq_pedir_cursor(int id) { naInterface([=] { if (!kwinVivo()) { sondarCursor(id); return; } kwinMandar({{"op", "cursor"}, {"id", id}}); }); }
 #include "nucleo.moc"

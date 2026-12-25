@@ -10,6 +10,8 @@
 #include <LayerShellQt/window.h>
 #include <KWindowEffects>
 #include <KWindowShadow>
+#include <wayland-client.h>
+#include <QtGui/qguiapplication_platform.h>
 
 static QHash<int, Janela *> todas; static int proxId = 1;
 Janela *jan(int id) { return todas.value(id); } static void faixas();
@@ -59,6 +61,14 @@ bool WebPagina::acceptNavigationRequest(const QUrl &u, NavigationType, bool) { r
 
 // ---------------- moldura ----------------
 Moldura::Moldura(Janela *j) : j(j) { }
+// Regiao vazia = sem desfoque. Nunca chamar enableBlurBehind(false): onde o desfoque vem do ext_background_effect_v1 (COSMIC), o KWindowSystem
+// (visto no 6.24, installBlur) apaga uma regiao nula e derruba o programa. Uma regiao fora da janela tem o mesmo efeito.
+static void desfocar(QWindow *w, const QRegion &r) {
+    static const char *LIGADO = "mirraDesfoque";
+    if (r.isEmpty() && !w->property(LIGADO).toBool()) return;
+    w->setProperty(LIGADO, !r.isEmpty());
+    KWindowEffects::enableBlurBehind(w, true, r.isEmpty() ? QRegion(-2, -2, 1, 1) : r);
+}
 void Moldura::arrumar() {
     if (!j->web) return;
     j->web->setGeometry(0, qRound(j->desce), width(), height());
@@ -66,8 +76,8 @@ void Moldura::arrumar() {
         QRectF r(0, qMax(0.0, j->desce), width(), qMax(0.0, height() - qAbs(j->desce)));   // desce < 0: some para cima, atras da barra de cima
         if (j->vidro) {
             QPainterPath p; p.addRoundedRect(QRectF(0, j->desce, width(), height()), j->canto, j->canto);
-            KWindowEffects::enableBlurBehind(windowHandle(), r.height() > 1, QRegion(p.toFillPolygon().toPolygon()) & rect());
-        } else KWindowEffects::enableBlurBehind(windowHandle(), false);
+            desfocar(windowHandle(), r.height() > 1 ? QRegion(p.toFillPolygon().toPolygon()) & rect() : QRegion());
+        } else desfocar(windowHandle(), QRegion());
         windowHandle()->setMask(j->desce != 0 ? QRegion(r.toAlignedRect()) : QRegion());
     }
 }
@@ -176,7 +186,7 @@ API int mq_jan_nova(int especie, const char *appId) {
     if (especie == VIDEO) { j->v = new VideoJanela(j); j->v->setProperty("mirraApp", j->appId); }
     else {
         j->w = new Moldura(j);
-        if (especie == PAINEL) { j->w->setWindowFlags(Qt::Window | Qt::FramelessWindowHint); j->w->setAttribute(Qt::WA_TranslucentBackground); j->canto = 8; }
+        if (especie == PAINEL) { j->w->setWindowFlags((temCamada() ? Qt::Window : Qt::Tool | Qt::WindowStaysOnTopHint) | Qt::FramelessWindowHint); j->w->setAttribute(Qt::WA_TranslucentBackground); j->canto = 8; }
         else if (especie == FILHA) { j->w->setWindowFlags(Qt::Window | Qt::FramelessWindowHint); j->w->setAttribute(Qt::WA_TranslucentBackground); }
         else j->w->setWindowFlags(Qt::Window | Qt::WindowTitleHint | Qt::WindowSystemMenuHint | Qt::WindowMinimizeButtonHint | Qt::WindowCloseButtonHint);
     }
@@ -203,15 +213,20 @@ static LayerShellQt::Window *camada(Janela *j) {
 }
 static QScreen *telaDe(const QPointF &p) { for (auto *s : qApp->screens()) if (QRectF(s->geometry()).contains(p)) return s; return qApp->primaryScreen(); }
 static void porCamada(Janela *j) { // painel ancorado a direita da tela dele, embaixo ou em cima (o lado mais perto): crescer nao mexe na borda da barra
+    if (!temCamada()) { if (ehX11()) j->w->move(j->alvo.topLeft().toPoint()); return; } // no GNOME (Wayland) quem escolhe o lugar e ele
     auto *l = camada(j); auto r = j->alvo; auto *s = telaDe(r.center()); auto g = QRectF(s->geometry());
+    // sem o KWin a altura das barras e um palpite: a janela e presa a area livre de verdade (zona 0) e so a distancia ate ela sai daqui
+    const bool livre = !kwinVivo() && areasSonda.contains(s->name()); if (livre) g = areasSonda[s->name()];
     const bool cima = r.top() - g.top() < g.bottom() - r.bottom();
     l->setScreen(s); l->setCloseOnDismissed(false);
-    l->setLayer(LayerShellQt::Window::LayerTop); l->setExclusiveZone(-1); l->setScope("mirra");
+    l->setLayer(LayerShellQt::Window::LayerTop); l->setExclusiveZone(livre ? 0 : -1); l->setScope("mirra");
     l->setAnchors(LayerShellQt::Window::Anchors((cima ? LayerShellQt::Window::AnchorTop : LayerShellQt::Window::AnchorBottom) | LayerShellQt::Window::AnchorRight));
     l->setMargins(QMargins(0, cima ? qRound(r.top() - g.top()) : 0, qRound(g.right() - r.right()), cima ? 0 : qRound(g.bottom() - r.bottom())));
     l->setKeyboardInteractivity(j->semAtivar ? LayerShellQt::Window::KeyboardInteractivityNone : LayerShellQt::Window::KeyboardInteractivityOnDemand);
     l->setActivateOnShow(!j->semAtivar);
 }
+// no X11 o programa mesmo poe a janela no lugar; no Wayland so o KWin (script)
+static void mover(Janela *j, double x, double y, int w, int h) { if (ehX11()) { if (j->qw()) j->qw()->setPosition(qRound(x), qRound(y)); } else kwinMandar({{"op", "mover"}, {"app", j->appId}, {"x", x}, {"y", y}, {"w", w}, {"h", h}}); }
 API void mq_jan_por(int id, double x, double y, double w, double h) {
     auto *j = jan(id); if (!j) return;
     bool mudou = QRectF(x, y, w, h).topLeft() != j->alvo.topLeft();
@@ -220,11 +235,11 @@ API void mq_jan_por(int id, double x, double y, double w, double h) {
     switch (j->especie) {
     case VIDEO:
         if (j->v->size() != t) j->v->resize(t);
-        if (mudou || !j->visivel) kwinMandar({{"op", "mover"}, {"app", j->appId}, {"x", x}, {"y", y}, {"w", t.width()}, {"h", t.height()}});
+        if (mudou || !j->visivel) mover(j, x, y, t.width(), t.height());
         break;
     case PAINEL: porCamada(j); if (j->w->size() != t) j->w->resize(t); break;
     case FILHA: j->w->setGeometry(QRect(QPoint(qRound(x), qRound(y)), t)); break;
-    case NORMAL: if (j->w->size() != t) j->w->setFixedSize(t); if (mudou || !j->visivel) kwinMandar({{"op", "mover"}, {"app", j->appId}, {"x", x}, {"y", y}, {"w", 0}, {"h", 0}}); break;
+    case NORMAL: if (j->w->size() != t) j->w->setFixedSize(t); if (mudou || !j->visivel) mover(j, x, y, 0, 0); break;
     }
 }
 API void mq_jan_tamanho(int id, double w, double h) { if (auto *j = jan(id)) { QSize t(qRound(w), qRound(h)); if (j->v) j->v->resize(t); else if (j->especie == NORMAL) j->w->setFixedSize(t); else j->w->resize(t); } }
@@ -262,6 +277,7 @@ static void faixas() {
     for (auto *j : std::as_const(todas)) quer |= j->especie == PAINEL && j->visivel && !j->semAtivar;
     // com o estilo Mac, a barra e a dock avisam o aperto (sinal local.BarraMac): o mesmo clique fecha o painel e ainda abre o que foi clicado
     if (quer && QDBusConnection::sessionBus().interface()->isServiceRegistered("local.CentralMac")) quer = false;
+    if (!temCamada()) quer = false;
     if (quer == !ha.isEmpty()) return;
     for (auto *f : ha) { f->hide(); f->deleteLater(); }
     ha.clear(); if (!quer) return;
@@ -269,6 +285,77 @@ static void faixas() {
         QRect g = s->geometry(), u = areasUteis.value(s->name()).toRect() & g; if (u.isEmpty()) continue;
         for (const QRect &r : QRegion(g) - QRegion(u)) if (r.width() > 3 && r.height() > 3) ha << new Faixa(s, r.translated(-g.topLeft()));
     }
+}
+// ---------------- sonda: onde esta o mouse, sem o KWin ----------------
+// O Wayland so diz onde o mouse esta a quem esta embaixo dele: uma janela transparente cobre cada tela por um instante, recebe a posicao
+// e some (lida direto do Wayland: o COSMIC avisa a entrada sem fechar o quadro, e o Qt guardaria o aviso ate o mouse mexer). Outra igual, que respeita as barras, mede quanto espaco elas ocupam (o tamanho que o ambiente da a ela).
+class Sonda : public QRasterWindow {
+public:
+    std::function<void()> mediu; bool medida = false;
+    Sonda(QScreen *s, bool livre) {
+        setScreen(s); setFlags(Qt::FramelessWindowHint | (livre ? Qt::WindowTransparentForInput : Qt::Widget)); QSurfaceFormat f; f.setAlphaBufferSize(8); setFormat(f);
+        auto *l = LayerShellQt::Window::get(this); l->setScreen(s); l->setLayer(LayerShellQt::Window::LayerOverlay); l->setExclusiveZone(livre ? 0 : -1); l->setScope("mirra-sonda");
+        l->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom | LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));
+        l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone); l->setActivateOnShow(false);
+    }
+protected:
+    void paintEvent(QPaintEvent *) override { QPainter p(this); p.setCompositionMode(QPainter::CompositionMode_Source); p.fillRect(QRect(QPoint(), size()), Qt::transparent); }
+    void exposeEvent(QExposeEvent *e) override { QRasterWindow::exposeEvent(e); if (isExposed() && !medida) { medida = true; if (mediu) mediu(); } }
+};
+// ponteiro proprio, numa fila propria: diz em qual superficie do Mirra o mouse entrou e onde
+struct Ponteiro {
+    wl_display *d = nullptr; wl_event_queue *f = nullptr; wl_pointer *p = nullptr; wl_surface *em = nullptr; QPointF pos;
+    Ponteiro() {
+        auto *q = qApp->nativeInterface<QNativeInterface::QWaylandApplication>(); if (!q) return;
+        d = q->display(); f = wl_display_create_queue(d); auto *w = static_cast<wl_display *>(wl_proxy_create_wrapper(d)); wl_proxy_set_queue(reinterpret_cast<wl_proxy *>(w), f);
+        auto *r = wl_display_get_registry(w); wl_proxy_wrapper_destroy(w); wl_seat *assento = nullptr;
+        static const wl_registry_listener LR = {[](void *s, wl_registry *r, uint32_t n, const char *i, uint32_t) { auto **a = static_cast<wl_seat **>(s);
+            if (!*a && !qstrcmp(i, "wl_seat")) *a = static_cast<wl_seat *>(wl_registry_bind(r, n, &wl_seat_interface, 1)); }, [](void *, wl_registry *, uint32_t) {}};
+        wl_registry_add_listener(r, &LR, &assento); wl_display_roundtrip_queue(d, f); if (!assento) return;
+        p = wl_seat_get_pointer(assento);
+        static const wl_pointer_listener LP = {
+            .enter = [](void *s, wl_pointer *, uint32_t, wl_surface *u, wl_fixed_t x, wl_fixed_t y) { auto *t = static_cast<Ponteiro *>(s); t->em = u; t->pos = {wl_fixed_to_double(x), wl_fixed_to_double(y)}; },
+            .leave = [](void *s, wl_pointer *, uint32_t, wl_surface *) { static_cast<Ponteiro *>(s)->em = nullptr; },
+            .motion = [](void *s, wl_pointer *, uint32_t, wl_fixed_t x, wl_fixed_t y) { static_cast<Ponteiro *>(s)->pos = {wl_fixed_to_double(x), wl_fixed_to_double(y)}; },
+            .button = [](void *, wl_pointer *, uint32_t, uint32_t, uint32_t, uint32_t) {}, .axis = [](void *, wl_pointer *, uint32_t, uint32_t, wl_fixed_t) {}, .frame = [](void *, wl_pointer *) {},
+            .axis_source = [](void *, wl_pointer *, uint32_t) {}, .axis_stop = [](void *, wl_pointer *, uint32_t, uint32_t) {}, .axis_discrete = [](void *, wl_pointer *, uint32_t, int32_t) {},
+            .axis_value120 = [](void *, wl_pointer *, uint32_t, int32_t) {}, .axis_relative_direction = [](void *, wl_pointer *, uint32_t, uint32_t) {}};
+        wl_pointer_add_listener(p, &LP, this); wl_display_flush(d);
+    }
+    void ler() { if (p) wl_display_dispatch_queue_pending(d, f); }
+};
+void sondarCursor(int id) {
+    if (!temCamada()) { auto p = QCursor::pos(); aviso(0, EV_CURSOR, id, p.x(), p.y()); return; }
+    struct Vez { QList<Sonda *> todas; QHash<QScreen *, Sonda *> livres; QHash<wl_surface *, QScreen *> donas; QPointer<QScreen> tela; QPointF p; bool fim = false; };
+    static Ponteiro *mouse = nullptr; if (!mouse) mouse = new Ponteiro;
+    mouse->ler(); mouse->em = nullptr; // so vale a entrada na sonda de agora
+    auto v = std::make_shared<Vez>();
+    auto acabar = [v, id] {
+        if (v->fim) return; v->fim = true;
+        auto *s = v->tela.data();
+        if (s) {
+            QRectF g = s->geometry(); auto *l = v->livres.value(s); const double sobra = l && l->medida ? qMax(0.0, g.height() - l->height()) : 0, y = v->p.y();
+            // so se sabe a soma das barras. Mouse na de cima: o icone fica no meio dela, entao a altura e o dobro; o que faltar e a de baixo
+            double cima = 0; if (sobra > 3 && y < qMin(sobra, 64.0)) cima = qMin(sobra, qMax(y + 1, qMax(24.0, 2 * y)));
+            if (cima > 0 && sobra - cima < 16) cima = sobra;
+            QRectF u = g.adjusted(0, cima, 0, cima - sobra);
+            if (areasSonda.value(s->name()) != u) { areasSonda[s->name()] = u; aviso(0, EV_TELAS, u.x(), u.y(), u.width(), u.height(), s->name().toUtf8()); }
+            aviso(0, EV_CURSOR, id, g.x() + v->p.x(), g.y() + y);
+        }
+        // sem resposta: o C# segue sozinho no prazo dele, com a ultima posicao conhecida
+        for (auto *j : v->todas) { j->mediu = nullptr; j->hide(); j->deleteLater(); }
+    };
+    auto ver = [v, acabar] {
+        mouse->ler(); if (auto *s = v->donas.value(mouse->em)) { v->tela = s; v->p = mouse->pos; }
+        else if (mouse->em && qApp->screens().size() == 1) { v->tela = qApp->primaryScreen(); v->p = mouse->pos; }
+        if (!v->tela) return; auto *l = v->livres.value(v->tela.data()); if (l && l->medida) QTimer::singleShot(0, qApp, acabar); };
+    for (auto *s : qApp->screens()) {
+        auto *l = new Sonda(s, true), *c = new Sonda(s, false); v->todas << l << c; v->livres[s] = l;
+        l->mediu = ver; l->resize(s->size()); c->resize(s->size()); l->show(); c->show();
+        v->donas[reinterpret_cast<wl_surface *>(c->winId())] = s; // no Wayland o winId do Qt e a propria superficie
+    }
+    auto *t = new QTimer(qApp); QObject::connect(t, &QTimer::timeout, qApp, [v, ver, t] { if (v->fim) t->deleteLater(); else ver(); }); t->start(5);
+    QTimer::singleShot(300, qApp, acabar);
 }
 API void mq_jan_mostrar(int id, int semAtivar) {
     auto *j = jan(id); if (!j) return;
@@ -291,7 +378,7 @@ API void mq_jan_ativar(int id) {
 }
 API void mq_jan_ficha(const char *t) { qputenv("XDG_ACTIVATION_TOKEN", t); } // permissao de foco passada por quem foi clicado
 API void mq_jan_minimizar(int id, int sim) { if (auto *j = jan(id)) { if (j->v) sim ? j->v->showMinimized() : j->v->showNormal(); else sim ? j->w->showMinimized() : j->w->showNormal(); } }
-API void mq_jan_topo(int id, int sim) { if (auto *j = jan(id)) { j->porCima = sim; if (j->especie != PAINEL) kwinMandar({{"op", "topo"}, {"app", j->appId}, {"v", sim != 0}}); } }
+API void mq_jan_topo(int id, int sim) { if (auto *j = jan(id)) { j->porCima = sim; if (j->especie != PAINEL && ehX11() && j->qw()) j->qw()->setFlag(Qt::WindowStaysOnTopHint, sim); else if (j->especie != PAINEL) kwinMandar({{"op", "topo"}, {"app", j->appId}, {"v", sim != 0}}); } }
 API void mq_jan_cheia(int id, int sim) { if (auto *j = jan(id); j && j->v) { j->cheia = sim; if (!j->visivel) return; if (sim) { j->v->setMinimumSize({}); j->v->showFullScreen(); } else { j->v->showNormal(); j->v->resize(j->alvo.size().toSize()); } } }
 API void mq_jan_mover(int id) { if (auto *j = jan(id); j && j->qw()) j->qw()->startSystemMove(); }
 API void mq_jan_redim(int id, int lados) { if (auto *j = jan(id); j && j->qw()) j->qw()->startSystemResize(Qt::Edges(lados)); }

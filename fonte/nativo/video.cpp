@@ -121,7 +121,8 @@ API int mq_gl_comecar(Gl *g) {
     }
     return 1;
 }
-API void *mq_gl_proc(const char *n) { auto *c = QOpenGLContext::currentContext(); return c ? (void *)c->getProcAddress(n) : nullptr; }
+// No X11 o Qt usa GLX, que devolve um endereco falso para os nomes "egl...": o Skia chamava e caia. Sem EGL ligado, nenhum desses existe
+API void *mq_gl_proc(const char *n) { auto *c = QOpenGLContext::currentContext(); return c && (qstrncmp(n, "egl", 3) || eglGetCurrentDisplay() != EGL_NO_DISPLAY) ? (void *)c->getProcAddress(n) : nullptr; }
 API int mq_gl_es(Gl *g) { return g->c->isOpenGLES(); }
 API unsigned mq_gl_fbo(Gl *g) { return g->c->defaultFramebufferObject(); }
 API void mq_gl_tamanho(Gl *g, int *w, int *h) { double e = g->w->devicePixelRatio(); *w = qMax(1, qRound(g->w->width() * e)); *h = qMax(1, qRound(g->w->height() * e)); }

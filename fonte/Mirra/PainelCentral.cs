@@ -418,7 +418,8 @@ sealed class PainelCentral : IDisposable
         for (int i = 0; i < 50 && !webPronto; i++) await Task.Delay(100);
         var tela = Screen.FromPoint(cursor);
         var area = tela.WorkingArea;
-        ancora = cursor.Y >= tela.Bounds.Top && cursor.Y < area.Top ? cursor : null;
+        // clique numa barra, em cima ou embaixo: abre na direção do ícone
+        ancora = tela.Bounds.Contains(cursor) && (cursor.Y < area.Top || cursor.Y >= area.Bottom) ? cursor : null;
         doIcone = ancora != null && Mirra.Linux.N.mq_efeito_icone() != 0;
         Posicionar(area); // largura e escala certas antes de medir (a página sempre tem 400 px de CSS)
         enviado = "";
@@ -457,9 +458,10 @@ sealed class PainelCentral : IDisposable
         int w = (int)Math.Round(LarguraCss * e), m = (int)Math.Round(MargemCss * e);
         int h = Math.Min((int)Math.Round(alturaCss * e), area.Height - 2 * m);
         var tela = Screen.FromRectangle(area).Bounds;
-        painel.DeCima = cartao.DeCima = deCima = area.Top > tela.Top + 3;
+        // com barra nos dois lados (painel e dock), vale a do clique
+        painel.DeCima = cartao.DeCima = deCima = area.Top > tela.Top + 3 && !(ancora is { } a && tela.Contains(a) && a.Y >= area.Bottom);
         int x = area.Right - w - m, mc = (int)Math.Round(MargemCimaCss * e);
-        if (deCima && ancora is { } p && tela.Contains(p)) x = Math.Max(area.Left + m, Math.Min(p.X - w / 2, x));
+        if (ancora is { } p && tela.Contains(p)) x = Math.Max(area.Left + m, Math.Min(p.X - w / 2, x));
         Aplicar(new Rectangle(x, deCima ? area.Top + mc : area.Bottom - h - m, w, h));
         Escalar(e);
     }

@@ -590,7 +590,7 @@ if(wv){wv.addEventListener('message',e=>{const m=e.data||{};
   if(m.tipo==='estado')pintar(m);
   else if(m.tipo==='aviso')avisa(m.texto,m.icone);
   else if(m.tipo==='qr'){const c=$('[data-qr-cod]');if(c)c.innerHTML=`<img alt="QR code para parear o celular" src="${m.png}">`}
-  else if(m.tipo==='tecla-res')avisa(m.ok?`Atalho agora é ${m.nome}`:`${m.nome} já é usado pelo sistema ou por outro programa. Escolha outra.`,m.ok?'check':'aviso');
+  else if(m.tipo==='tecla-res')avisa(m.ok?`Atalho agora é ${m.nome}`:m.sem?'Este ambiente não deixa o Mirra criar atalhos. Crie nas configurações dele com o comando: mirra --atalho central':`${m.nome} já é usado pelo sistema ou por outro programa. Escolha outra.`,m.ok?'check':'aviso');
   else if(m.tipo==='endereco-res')resposta('endereco',m.ok,m.msg);
   else if(m.tipo==='parear-res')resposta('motor',m.ok,m.msg);
   else if(m.tipo==='pedir-pareamento'){if(sub!=='motor')abrirSub('motor');else resposta('motor',false,'');info('erro','Não ativou sem código. Faça o pareamento abaixo.')}

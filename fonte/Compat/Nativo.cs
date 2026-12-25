@@ -183,14 +183,17 @@ static unsafe class Ui
         if (!fila.IsEmpty && Interlocked.Exchange(ref acordado, 1) == 0) N.mq_acordar();
     }
 
-    /// <summary>Pergunta a posição do mouse ao KWin (o Wayland só conta quando o mouse está em cima das nossas janelas).</summary>
+    /// <summary>Tecla global que chegou como comando (Programa.cs, --atalho).</summary>
+    public static void AtalhoDeFora(string id) => Post(() => Atalho?.Invoke(id));
+
+    /// <summary>Pergunta a posição do mouse ao KWin ou à sonda (o Wayland só conta quando o mouse está em cima das nossas janelas).</summary>
     public static void ComCursor(Action depois)
     {
         int id = proxCursor++; bool foi = false;
         void Uma() { if (foi) return; foi = true; pedCursor.Remove(id); depois(); }
         pedCursor[id] = p => { Cursor.Marcar(p); Uma(); };
         N.mq_pedir_cursor(id);
-        _ = Task.Delay(120).ContinueWith(_ => Post(Uma));
+        _ = Task.Delay(400).ContinueWith(_ => Post(Uma));
     }
 
     static void Chegou(int j, int tipo, double a, double b, double c, double d, IntPtr ps)

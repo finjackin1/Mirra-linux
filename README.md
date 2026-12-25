@@ -1,6 +1,6 @@
 # Mirra para Linux
 
-O Mirra junta o celular Android com o PC: abre os aplicativos do celular em janelas do computador, usa a câmera dele como webcam e troca arquivos, avisos e som, tudo pela rede da sua casa. É feito para o KDE Plasma 6.
+O Mirra junta o celular Android com o PC: abre os aplicativos do celular em janelas do computador, usa a câmera dele como webcam e troca arquivos, avisos e som, tudo pela rede da sua casa. Funciona melhor no KDE Plasma 6 e no COSMIC.
 
 Não usa o scrcpy. O app do celular e o programa do PC são próprios, e a ligação entre os dois é cifrada.
 
@@ -15,7 +15,7 @@ Não usa o scrcpy. O app do celular e o programa do PC são próprios, e a liga�
 
 ## Requisitos
 
-- Linux de 64 bits com KDE Plasma 6 em Wayland e PipeWire.
+- Linux de 64 bits com PipeWire. No KDE Plasma 6 e no COSMIC tudo se encaixa na tela. No X11 também abre. Em ambientes como o GNOME, quem escolhe o lugar da central é o sistema.
 - Processador com AVX2 (a maioria dos feitos desde 2015) e placa de vídeo com OpenGL 4.3.
 - Celular com Android 8 ou mais novo.
 
@@ -25,13 +25,22 @@ No Arch e derivados, com o sistema atualizado:
 sudo pacman -S --needed qt6-webengine layer-shell-qt kstatusnotifieritem kguiaddons kglobalaccel kwindowsystem ffmpeg libva libpipewire libpulse xdg-user-dirs polkit android-tools
 ```
 
+No Pop!_OS 26.04 e no Ubuntu da mesma versão:
+
+```
+sudo apt install libavcodec62 libavformat62 libavutil60 libegl1 libkf6globalaccel6 libkf6guiaddons6 libkf6statusnotifieritem6 libkf6windowsystem6 liblayershellqtinterface6 libopengl0 libpipewire-0.3-0t64 libqt6core6t64 libqt6dbus6 libqt6gui6 libqt6webenginecore6 libqt6webenginewidgets6 libqt6widgets6 libswresample6 libswscale9 libva2 libwayland-client0 xdg-user-dirs adb
+```
+
+Os atalhos de teclado funcionam sozinhos no KDE, no COSMIC e no GNOME. Nos outros ambientes, crie-os nas configurações do sistema com os comandos `mirra --atalho central` e `mirra --atalho espelhar`.
+
 Para usar a câmera como webcam, instale também `v4l2loopback-dkms` e os headers do seu kernel (por exemplo, `linux-headers`). Na primeira vez, o Mirra pede a senha do PC para ligar a câmera virtual.
 
-O Mirra foi feito e testado no CachyOS com um Galaxy S26 Ultra. Outras distribuições e outros celulares ainda não foram testados.
+O Mirra foi feito no CachyOS (KDE) com um Galaxy S26 Ultra e também testado no Pop!_OS 26.04 (COSMIC). GNOME, outras distribuições e outros celulares ainda não foram testados.
 
 ## Como usar
 
 1. Baixe `Mirra-linux-x64.tar.gz` em [Releases](https://github.com/finjackin1/Mirra-linux/releases) e extraia.
+   O pacote pronto é para o Pop!_OS 26.04 e o Ubuntu da mesma versão (FFmpeg 8). No Arch e derivados, que já usam o FFmpeg 9, siga [Como compilar](#como-compilar).
 2. Dentro da pasta, rode `./instalar.sh`. Ele põe o Mirra no menu, só para o seu usuário.
 3. No celular, ligue a **Depuração USB** nas Opções do desenvolvedor.
 4. Abra o Mirra e ligue o celular no cabo USB. Aceite a autorização que aparece no celular. O Mirra instala o app e pareia sozinho.

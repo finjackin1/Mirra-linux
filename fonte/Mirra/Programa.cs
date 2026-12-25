@@ -70,6 +70,7 @@ static class Programa
                 var sr = new StreamReader(cano, Encoding.UTF8);
                 var pedido = (await sr.ReadLineAsync())?.Split('\t'); // pacote (vazio = mostrar o Mirra) + ficha de ativação do clique
                 string pkg = pedido?[0].Trim() ?? "";
+                if (pedido is { Length: > 2 } && pedido[2].Length > 0) { Mirra.Linux.Ui.AtalhoDeFora(pedido[2]); await cano.WriteAsync("0\n"u8.ToArray()); return; }
                 if (pedido is { Length: > 1 } && pedido[1].Length is > 0 and < 300) Mirra.Linux.Ui.Post(() => Mirra.Linux.N.mq_jan_ficha(pedido[1]));
                 if (pkg.Length == 0) { SinalMostrar.Set(); await cano.WriteAsync("0\n"u8.ToArray()); return; }
                 if (!AtalhosMenu.PacoteOk(pkg)) return;
@@ -398,6 +399,8 @@ static class Programa
         int iAbrir = Array.IndexOf(args, "--abrir");
         string? pkgAbrir = iAbrir >= 0 && iAbrir + 1 < args.Length ? args[iAbrir + 1].Trim() : null;
         if (!AtalhosMenu.PacoteOk(pkgAbrir)) pkgAbrir = null;
+        int iAt = Array.IndexOf(args, "--atalho"); // tecla global nos ambientes que rodam um comando (AtalhosSistema)
+        string idAtalho = iAt >= 0 && iAt + 1 < args.Length ? args[iAt + 1].Trim() : "";
         FileStream trava;
         try { trava = new FileStream(Path.Combine(Base.Corrida, "mirra.trava"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException)
@@ -408,7 +411,7 @@ static class Programa
                 {
                     using var cano = new System.IO.Pipes.NamedPipeClientStream(".", NomeCanoAbrir, System.IO.Pipes.PipeDirection.InOut);
                     cano.Connect(3000);
-                    cano.Write(Encoding.UTF8.GetBytes($"{pkgAbrir}\t{Environment.GetEnvironmentVariable("XDG_ACTIVATION_TOKEN")}\n"));
+                    cano.Write(Encoding.UTF8.GetBytes($"{pkgAbrir}\t{Environment.GetEnvironmentVariable("XDG_ACTIVATION_TOKEN")}\t{idAtalho}\n"));
                     cano.Flush();
                     new StreamReader(cano, Encoding.UTF8).ReadLineAsync().Wait(22000);
                     return 0;
@@ -418,6 +421,7 @@ static class Programa
             return 1;
         }
         using var _trava = trava;
+        if (idAtalho != "") return 0; // o Mirra está fechado: a tecla não faz nada
         if (pkgAbrir != null) { bandeja = true; PedirAbrir(pkgAbrir); }
         OuvirCanoAbrir();
 

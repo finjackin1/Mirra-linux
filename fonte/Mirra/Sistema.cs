@@ -56,7 +56,7 @@ static class Frente
     }
 }
 
-/// <summary>Atalho de teclado global (Alt+Shift+M) que abre/fecha a Central, registrado no Plasma (KGlobalAccel).</summary>
+/// <summary>Atalho de teclado global (Alt+Shift+M) que abre/fecha a Central, registrado no ambiente (KGlobalAccel no Plasma; AtalhosSistema nos outros).</summary>
 sealed class AtalhoGlobal : IDisposable
 {
     public const uint ModPadrao = 1 | 4, VkPadrao = 0x4D;
@@ -68,9 +68,11 @@ sealed class AtalhoGlobal : IDisposable
     bool registrado;
 
     public AtalhoGlobal(Action acao, string id = "central", string titulo = "Abrir a Central do Mirra") { this.acao = acao; this.id = id; this.titulo = titulo; Ui.Atalho += Apertou; }
-    void Apertou(string n) { if (n == id && registrado) Ui.ComCursor(() => { try { acao(); } catch (Exception e) { Base.Log("atalho: " + e.Message); } }); }
+    void Apertou(string n) { if (n == id) Ui.ComCursor(() => { try { acao(); } catch (Exception e) { Base.Log("atalho: " + e.Message); } }); }
+    /// <summary>Este ambiente não deixa programas criarem atalhos (o comando --atalho continua valendo).</summary>
+    public static bool SemSuporte => Mirra.Linux.AtalhosSistema.SemSuporte;
     readonly string id, titulo; // cada atalho com o seu nome no Plasma (nome igual = um apaga o outro)
-    bool Por(string t) => N.mq_atalho(id, titulo, t) != 0;
+    bool Por(string t) => Mirra.Linux.AtalhosSistema.Vale ? Mirra.Linux.AtalhosSistema.Por(id, titulo, t) : N.mq_atalho(id, titulo, t) != 0;
 
     public void Ligar(bool ligar)
     {
@@ -79,7 +81,7 @@ sealed class AtalhoGlobal : IDisposable
         {
             string t = Teclas.Qt(Mod, Vk);
             registrado = t != "" && Por(t);
-            Base.Log(registrado ? "atalho: " + Nome + " ligado" : "atalho: " + Nome + " ocupado por outro programa");
+            Base.Log("atalho: " + Nome + (registrado ? " ligado" : SemSuporte ? " sem suporte neste ambiente" : " ocupado por outro programa"));
         }
         else { Por(""); registrado = false; Base.Log("atalho: desligado"); }
     }

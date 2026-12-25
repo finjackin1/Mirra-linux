@@ -607,7 +607,7 @@ sealed partial class Janela
                         if (!lig) atalho.Ligar(false);
                     }
                     else if (!lig) atalho.Ligar(false);
-                    ajustes?.Enviar(new JsonObject { ["tipo"] = "tecla-res", ["ok"] = ok, ["nome"] = nome });
+                    ajustes?.Enviar(new JsonObject { ["tipo"] = "tecla-res", ["ok"] = ok, ["sem"] = AtalhoGlobal.SemSuporte, ["nome"] = nome });
                     ajustes?.Atualizar(true);
                     central?.Atualizar();
                     break;

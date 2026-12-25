@@ -70,7 +70,7 @@ API const char *mq_clip_ler(int qual, int *n) {
 // ---- dialogos de arquivo ----
 API const char *mq_escolher(int dono, const char *titulo, const char *inicio, int pasta) {
     auto *j = jan(dono); LayerShellQt::Window *l = nullptr;
-    if (j && j->especie == PAINEL && j->w->windowHandle()) { l = LayerShellQt::Window::get(j->w->windowHandle()); l->setLayer(LayerShellQt::Window::LayerBottom); } // senao a Central cobre o dialogo
+    if (temCamada() && j && j->especie == PAINEL && j->w->windowHandle()) { l = LayerShellQt::Window::get(j->w->windowHandle()); l->setLayer(LayerShellQt::Window::LayerBottom); } // senao a Central cobre o dialogo
     QStringList r; QString t = QString::fromUtf8(titulo), i = QString::fromUtf8(inicio);
     if (pasta) { auto d = QFileDialog::getExistingDirectory(nullptr, t, i); if (!d.isEmpty()) r << d; } else r = QFileDialog::getOpenFileNames(nullptr, t, i);
     if (l) l->setLayer(LayerShellQt::Window::LayerTop);
